@@ -1,79 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Tela de Login</title>
-
-    <link rel="stylesheet" href="./css/login.css">
-
+    <title>Entrar | Panorama</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=IBM+Plex+Serif:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/login.css">
 </head>
 
 <body>
+    <main class="card">
+        <header class="card-titulo">
+            <span class="marca">PANORAMA</span>
+            <h1>Bem-vindo de volta</h1>
+            <p>Acesse sua conta para continuar.</p>
+        </header>
 
-    <div class="card">
+        <form class="card-formulario" onsubmit="event.preventDefault(); entrar();">
+            <div class="campo">
+                <label for="ipt_email">E-mail</label>
+                <input type="email" id="ipt_email" placeholder="voce@exemplo.com" autocomplete="email" required>
+            </div>
 
-        <div class="card-titulo">
-            <h1>Login</h1>
-        </div>
+            <div class="campo">
+                <label for="ipt_senha">Senha</label>
+                <input type="password" id="ipt_senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+            </div>
 
-        <div class="card-formulario">
+            <label class="mostrar-senha" for="chk_mostrar">
+                <input type="checkbox" id="chk_mostrar" onchange="alternarSenha()">
+                <span>Mostrar senha</span>
+            </label>
 
-            <input 
-                type="email" 
-                id="ipt_email" 
-                placeholder="E-mail">
-            
-            <input 
-                type="password" 
-                id="ipt_senha" 
-                placeholder="Senha">
+            <div class="card-mensagem-login">
+                <p>Ainda não tem uma conta? <a href="cadastro.html">Cadastre-se</a></p>
+            </div>
 
-        </div>
+            <div class="card-botao-cadastro">
+                <a class="botao voltar" href="./index.html">Voltar</a>
+                <button type="submit" class="botao entrar">Entrar</button>
+            </div>
+        </form>
+    </main>
 
-        <div class="card-mensagem-login">
-
-            <p>
-                Ainda não tem uma conta? 
-                <a href="cadastro.html">Cadastre-se!</a>
-            </p>
-
-        </div>
-
-        <div class="card-botao-cadastro">
-
-            <button class="voltar botao">
-                <a href="./index.html">Voltar</a>
-            </button>
-
-            <button 
-                class="botao cadastrar" 
-                onclick="entrar()">
-                Entrar
-            </button>
-
-        </div>
-
-    </div>
-
-</body>
-
-</html>
-
-<script>
+    <script>
+    function alternarSenha() {
+        document.getElementById("ipt_senha").type = document.getElementById("chk_mostrar").checked ? "text" : "password";
+    }
 
     // Realiza a autenticação do usuário utilizando os dados informados no login.
     function entrar() {
 
-        let email = ipt_email.value;
-        let senha = ipt_senha.value;
+        const email = document.getElementById("ipt_email").value.trim();
+        const senha = document.getElementById("ipt_senha").value;
 
         // Verifica se os campos obrigatórios foram preenchidos.
         if (email == "" || senha == "") {
@@ -146,5 +129,6 @@
             });
         }
     }
-
-</script>
+    </script>
+</body>
+</html>
