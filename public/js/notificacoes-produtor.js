@@ -1,3 +1,4 @@
+
 (function () {
     var idProdutor = sessionStorage.ID_USUARIO;
     var baseUrl = "/publicacoes/produtor/" + encodeURIComponent(idProdutor) + "/notificacao";
@@ -8,6 +9,7 @@
     var inicio = document.getElementById("horario-inicio");
     var fim = document.getElementById("horario-fim");
     var diaResumo = document.getElementById("dia-resumo-semanal");
+    var salvar = document.getElementById("btn-salvar-preferencias");
 
     function erroDaResposta(resposta) {
         return resposta.json().then(function (corpo) {
@@ -39,7 +41,43 @@
             preferencias.dia_resumo_semanal !== undefined) {
             diaResumo.value = String(preferencias.dia_resumo_semanal);
         }
+
+        validarHorarios();
     }
+
+    function validarHorarios(mostrarMensagem) {
+        var horarioValido = inicio.value !== "" && fim.value !== "";
+
+        if (horarioValido) {
+            var horarioInicio = inicio.value.split(":").map(Number);
+            var horarioFim = fim.value.split(":").map(Number);
+
+            var minutosInicio = horarioInicio[0] * 60 + horarioInicio[1];
+            var minutosFim = horarioFim[0] * 60 + horarioFim[1];
+
+            horarioValido = minutosInicio < minutosFim;
+        }
+
+        if (mostrarMensagem !== false) {
+            if (!inicio.value || !fim.value) {
+                preferenciasMensagem.textContent = "Preencha os dois horários.";
+            } else if (!horarioValido) {
+                preferenciasMensagem.textContent =
+                    "O horário final deve ser posterior ao horário inicial.";
+            } else {
+                preferenciasMensagem.textContent = "";
+            }
+        }
+
+        salvar.disabled = !horarioValido;
+
+        return horarioValido;
+    }
+
+    inicio.addEventListener("input", validarHorarios);
+    fim.addEventListener("input", validarHorarios);
+
+    validarHorarios();
 
     fetch(baseUrl, { cache: "no-store" })
         .then(function (resposta) {
@@ -96,13 +134,10 @@
             ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
     });
 
-    document.getElementById("btn-salvar-preferencias").addEventListener("click", function (evento) {
-        var salvar = evento.currentTarget;
-
+    salvar.addEventListener("click", function () {
         preferenciasMensagem.textContent = "";
 
-        if (!inicio.value || !fim.value || inicio.value >= fim.value) {
-            preferenciasMensagem.textContent = "Informe horários válidos; o horário final deve ser maior que o inicial.";
+        if (!validarHorarios()) {
             return;
         }
 
@@ -137,19 +172,23 @@
                 return resposta.ok ? resposta.json() : erroDaResposta(resposta);
             })
             .then(function (corpo) {
-                preencher(corpo.preferencias || {
-                    horario_inicio: inicio.value,
-                    horario_fim: fim.value,
-                    dia_resumo_semanal: Number(diaResumo.value)
-                });
+                if (corpo.preferencias) {
+                    inicio.value = corpo.preferencias.horario_inicio.substring(0, 5);
+                    fim.value = corpo.preferencias.horario_fim.substring(0, 5);
+                    diaResumo.value = String(corpo.preferencias.dia_resumo_semanal);
+                }
 
-                preferenciasMensagem.textContent = corpo.mensagem || "Preferências salvas com sucesso.";
+                validarHorarios(false);
+
+                preferenciasMensagem.textContent =
+                    "Preferências salvas com sucesso!";
             })
             .catch(function (erro) {
-                preferenciasMensagem.textContent = erro.message || "Não foi possível salvar as preferências.";
+                preferenciasMensagem.textContent =
+                    erro.message || "Não foi possível salvar as preferências.";
             })
             .finally(function () {
-                salvar.disabled = false;
+                validarHorarios(false);
             });
     });
 })();

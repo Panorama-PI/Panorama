@@ -621,3 +621,73 @@ body.modal-aberto {
     max-width: none;
     box-sizing: border-box;
 }   
+
+/* Preferências de notificação */
+.sino-preferencias {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #0B0B0C;
+    border: 1px solid #303035;
+    border-radius: 10px;
+}
+
+.sino-preferencias[hidden] {
+    display: none !important;
+}
+
+.sino-preferencias h3 {
+    margin: 0;
+    color: #F4F4F5;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.sino-preferencias label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    color: #B4B4B8;
+    font-size: 0.85rem;
+}
+
+.sino-preferencias input,
+.sino-preferencias select {
+    width: 100%;
+    padding: 0.75rem;
+    color: #F4F4F5;
+    background: #18181B;
+    border: 1px solid #303035;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color-scheme: dark;
+}
+
+.sino-preferencias input:focus,
+.sino-preferencias select:focus {
+    outline: none;
+    border-color: #FF383C;
+}
+
+.sino-preferencias button {
+    align-self: flex-start;
+}
+
+/* Mensagem de retorno das preferências */
+#preferencias-mensagem {
+    margin: 0.7rem 0 0;
+    padding: 0.7rem 1rem;
+    color: #B4B4B8;
+    background: rgb(255 56 60 / 6%);
+    border-left: 3px solid #FF383C;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+#preferencias-mensagem:empty {
+    display: none;
+}
