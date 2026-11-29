@@ -591,3 +591,33 @@ body.modal-aberto {
 #preferencias-mensagem { margin: 0; color: #A1A1AA; font-size: 0.85rem; }
 @media (max-width: 760px) { .sino-resumo { grid-template-columns: auto minmax(0, 1fr); } .sino-configurar { grid-column: 1 / -1; justify-self: start; } }
 @media (max-width: 560px) { .sino-preferencias-horarios { grid-template-columns: 1fr; } }
+
+
+/* Seletor do dia do resumo semanal */
+#dia-resumo-semanal {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #3c3c42;
+    border-radius: 8px;
+    background-color: #171719;
+    color: #f5f5f5;
+    font-family: inherit;
+    font-size: 14px;
+    color-scheme: dark;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#dia-resumo-semanal:focus {
+    border-color: #168477;
+    box-shadow: 0 0 0 3px rgba(22, 132, 119, 0.15);
+}
+
+/* Painel de notificações na largura do conteúdo */
+.sino-painel {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}   
