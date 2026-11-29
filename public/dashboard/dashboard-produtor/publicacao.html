@@ -124,26 +124,50 @@
             <p class="sino-mensagem" id="sino-mensagem" role="status" aria-live="polite"></p>
         </div>
 
+
+
         <!-- Barra de Filtros -->
         <div class="filtros-container">
+
+            <div class="filtro-item filtro-pesquisa">
+                <label for="filtro-pesquisa">PESQUISAR</label>
+                <input type="search" id="filtro-pesquisa" placeholder="Publicação ou roteirista...">
+            </div>
+
             <div class="filtro-item">
-                <label for="roteirista">ROTEIRISTA</label>
-                <select id="roteirista">
-                    <option value="">Todos</option>
+                <label for="filtro-estrelas">AVALIAÇÃO</label>
+                <select id="filtro-estrelas">
+                    <option value="">Todas as avaliações</option>
+                    <option value="sem-estrelas">Sem estrelas</option>
+                    <option value="1">1 estrela</option>
+                    <option value="2">2 estrelas</option>
+                    <option value="3">3 estrelas</option>
+                    <option value="4">4 estrelas</option>
+                    <option value="5">5 estrelas</option>
                 </select>
             </div>
 
             <div class="filtro-item">
-                <label for="ordenar">ORDENAR</label>
-                <select id="ordenar">
-                    <option value="recentes">Mais recentes</option>
-                    <option value="antigos">Mais antigas</option>
-                    <option value="nome-asc">Nome (A - Z)</option>
-                    <option value="nome-desc">Nome (Z - A)</option>
+                <label for="filtro-data-inicial">DATA INICIAL</label>
+                <input type="date" id="filtro-data-inicial">
+            </div>
+
+            <div class="filtro-item">
+                <label for="filtro-data-final">DATA FINAL</label>
+                <input type="date" id="filtro-data-final">
+            </div>
+
+            <div class="filtro-item">
+                <label for="filtro-semana">SEMANA ESPECÍFICA</label>
+                <select id="filtro-semana">
+                    <option value="">Todas as semanas</option>
                 </select>
             </div>
 
-            <button type="button" class="btn-filtrar" onclick="aplicarFiltros()">Aplicar filtros</button>
+            <button type="button" class="btn-limpar-filtros" id="btn-limpar-filtros">
+                Limpar filtros
+            </button>
+
         </div>
 
         <div class="cards-publicacoes">
