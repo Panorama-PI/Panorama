@@ -1,21 +1,19 @@
-
 :root {
   --vinho: #760e00;
   --vinho-escuro: #4a0900;
-  --vinho-claro: #8a2b2b;
   --marinho: #06234e;
   --marinho-hover: #0a3a7d;
   --creme: #fffbfb;
   --texto-claro: #f5f5f5;
   --texto-suave: #e6c9c9;
-  --link: #8fb8f5;
+  --link: #a9c9ff;
   --raio: 10px;
 }
 
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
 html {
@@ -27,86 +25,118 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  justify-content: center;
   align-items: center;
-  padding: clamp(16px, 4vw, 48px);
-  font-family: "IBM Plex Serif", Georgia, serif;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 32px);
   color: var(--texto-claro);
   background: radial-gradient(circle at center, #361111 0%, #1a0707 55%, #760e00 140%);
   background-attachment: fixed;
+  font-family: "Poppins", sans-serif;
 }
 
-/* ---------- Card ---------- */
 .card {
   width: 100%;
   max-width: 600px;
-  padding: clamp(24px, 5vw, 48px);
-  background: linear-gradient(180deg, #820f00 0%, var(--vinho) 100%);
+  padding: clamp(18px, 3vw, 32px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: clamp(18px, 3vw, 28px);
+  background: linear-gradient(180deg, #820f00 0%, var(--vinho) 100%);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
-/* ---------- Título ---------- */
 .card-titulo {
-  width: 100%;
+  margin-bottom: clamp(12px, 2vw, 20px);
   text-align: center;
-  margin-bottom: clamp(24px, 4vw, 36px);
-  font-family: "Bodoni Moda", serif;
+}
+
+.marca {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: #f4c9bd;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
 }
 
 .card-titulo h1 {
-  font-size: clamp(2.8rem, 9vw, 4.5rem);
-  line-height: 1.05;
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
   font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
 }
 
-/* ---------- Formulário ---------- */
+.card-titulo p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
 .card-formulario {
-  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.campo {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 24px;
+  gap: 4px;
 }
 
-.card-formulario input {
+.campo label {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.campo input {
   width: 100%;
-  min-height: 58px;
-  padding: 16px 20px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid transparent;
   border-radius: var(--raio);
-  border: 1px solid #470d0d;
-  background-color: var(--creme);
+  background: var(--creme);
   color: #2c0c0c;
   font: inherit;
-  font-size: 1rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.card-formulario input::placeholder {
-  color: #2b1616;
-  font-size: 1rem;
+.campo input::placeholder {
+  color: #806f6f;
 }
 
-.card-formulario input:focus-visible {
+.campo input:focus-visible {
   outline: none;
   border-color: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25);
 }
 
-/* ---------- Mensagem de cadastro ---------- */
-.card-mensagem-login {
-  width: 100%;
-  margin-top: 28px;
-  text-align: center;
-}
-
-.card-mensagem-login p {
+.mostrar-senha {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
   color: var(--texto-suave);
-  font-size: clamp(0.9rem, 2.5vw, 1rem);
-  line-height: 1.5;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.mostrar-senha input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--marinho);
+  cursor: pointer;
+}
+
+.card-mensagem-login {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.88rem;
 }
 
 .card-mensagem-login a {
@@ -119,50 +149,54 @@ body {
   text-decoration: underline;
 }
 
-/* ---------- Botões ---------- */
 .card-botao-cadastro {
-  width: 100%;
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 28px;
+  gap: 12px;
+  margin-top: 6px;
 }
 
 .botao {
-  flex: 1 1 140px;
+  min-width: 0;
+  height: 48px;
   display: inline-flex;
-  justify-content: center;
+  flex: 1 1 0;
   align-items: center;
-  height: 54px;
-  font: inherit;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #fff;
-  text-decoration: none;
-  border: none;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
   border-radius: var(--raio);
+  color: #fff;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s, background-color 0.2s;
+  transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
 }
 
 .voltar {
-  background-color: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .voltar:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.cadastrar {
-  background-color: var(--marinho);
+.voltar span {
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
-.cadastrar:hover {
-  background-color: var(--marinho-hover);
+.entrar {
+  background: var(--marinho);
+  box-shadow: 0 7px 16px rgba(0, 0, 0, 0.22);
+}
+
+.entrar:hover {
+  background: var(--marinho-hover);
   transform: translateY(-2px);
 }
 
@@ -172,19 +206,13 @@ body {
   outline-offset: 3px;
 }
 
-/* ---------- Responsivo ---------- */
 @media (max-width: 560px) {
   .card {
-    padding: 28px 20px;
+    padding: 22px 18px;
   }
 
   .card-formulario {
-    gap: 16px;
-  }
-
-  .card-formulario input {
-    min-height: 52px;
-    padding: 14px 16px;
+    grid-template-columns: 1fr;
   }
 
   .card-botao-cadastro {
@@ -197,16 +225,16 @@ body {
   }
 }
 
-/* ---------- Telas baixas ---------- */
 @media (max-height: 520px) and (orientation: landscape) {
   body {
     align-items: flex-start;
   }
 }
 
-/* ---------- Acessibilidade ---------- */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
   }
 }
