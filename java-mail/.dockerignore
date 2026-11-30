@@ -1,6 +1,8 @@
 .env
-.env.*
-target
-jar
-.idea
-*.iml
+.idea/
+.settings/
+.classpath
+.project
+target/
+**/target/
+jar/
