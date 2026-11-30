@@ -1,0 +1,8 @@
+.env
+.idea/
+.settings/
+.classpath
+.project
+target/
+**/target/
+jar/
