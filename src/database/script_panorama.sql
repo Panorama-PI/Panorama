@@ -621,6 +621,9 @@ ALTER TABLE feedback
 ADD COLUMN avaliacao TINYINT UNSIGNED NOT NULL DEFAULT 0;
  
 ALTER TABLE feedback DROP COLUMN avaliacao;
+
+ALTER TABLE usuario
+ADD COLUMN ultimo_resumo_enviado DATE;
  
 -- CORRIGIDO (3): aqui havia um SEGUNDO "CREATE OR REPLACE VIEW vw_emails_pendentes"
 -- (a versão ANTIGA, sem horarios e sem avaliacao). Ele sobrescrevia a view nova.

@@ -112,18 +112,31 @@ function buscarRoteiristas(idEmpresa) {
 
 function buscarNotificacaoProdutor(idProdutor) {
     return database.executar(`
-        SELECT notificacao, horario_inicio, horario_fim
+        SELECT notificacao, horario_inicio, horario_fim, dia_resumo_semanal
         FROM usuario
         WHERE id = ? AND perfil_id = 1;
     `, [idProdutor]);
 }
 
-function atualizarNotificacaoProdutor(idProdutor, ativo, horarioInicio, horarioFim) {
+function atualizarNotificacaoProdutor(
+    idProdutor,
+    ativo,
+    horarioInicio,
+    horarioFim,
+    diaResumoSemanal
+) {
     if (ativo !== undefined) {
         return database.executar(`
             UPDATE usuario SET notificacao = ?
             WHERE id = ? AND perfil_id = 1;
         `, [ativo ? 1 : 0, idProdutor]);
+    }
+
+    if (diaResumoSemanal !== undefined) {
+        return database.executar(`
+            UPDATE usuario SET dia_resumo_semanal = ?
+            WHERE id = ? AND perfil_id = 1;
+        `, [diaResumoSemanal, idProdutor]);
     }
 
     return database.executar(`
