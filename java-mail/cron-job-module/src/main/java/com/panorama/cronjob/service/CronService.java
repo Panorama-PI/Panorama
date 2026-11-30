@@ -11,7 +11,6 @@ import com.panorama.mail.service.EmailService;
 import io.github.cdimascio.dotenv.Dotenv;
 import jakarta.mail.MessagingException;
 
-import java.awt.desktop.PreferencesEvent;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
