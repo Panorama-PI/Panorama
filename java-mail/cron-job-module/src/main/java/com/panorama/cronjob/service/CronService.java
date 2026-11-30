@@ -89,6 +89,7 @@ public class CronService {
 
         try {
             emailService.dispararEmail(destinatario, assunto, htmlContent);
+            cronDao.marcarResumoEnviado(pendente.getProdutor().getIdProdutor());
         } catch (MessagingException e) {
             return false;
         }
