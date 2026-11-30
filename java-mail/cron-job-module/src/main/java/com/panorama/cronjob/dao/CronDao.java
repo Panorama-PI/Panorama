@@ -25,30 +25,37 @@ public class CronDao {
 
     public List<PendenciaEmailEnvioCron> verificarPublicacoes() {
         String sql = """
-                    SELECT\s
-                        produtor.id              AS id_produtor,
-                        produtor.nome            AS nome_produtor,
-                        produtor.email           AS email_produtor,
-                        e.nome                   AS nome_empresa,
-                        p.id                     AS id_publicacao,
-                        p.titulo                 AS titulo_publicacao,
-                        p.criado_em              AS data_publicacao,
-                        roteirista.nome          AS nome_roteirista,
-                        proj.nome                AS nome_projeto
+                    SELECT
+                        produtor.id                  AS id_produtor,
+                        produtor.nome                AS nome_produtor,
+                        produtor.email               AS email_produtor,
+                        produtor.dia_resumo_semanal  AS dia_resumo_semanal,
+                        e.nome                       AS nome_empresa,
+                        p.id                         AS id_publicacao,
+                        p.titulo                     AS titulo_publicacao,
+                        p.criado_em                  AS data_publicacao,
+                        DAYOFWEEK(p.criado_em)       AS dia_publicacao,
+                        roteirista.nome              AS nome_roteirista,
+                        proj.nome                    AS nome_projeto
                     FROM usuario produtor
-                    INNER JOIN empresa e\s
+                    INNER JOIN empresa e
                         ON e.id = produtor.id_empresa
-                    INNER JOIN usuario roteirista\s
-                        ON roteirista.id_empresa = e.id\s
+                    INNER JOIN usuario roteirista
+                        ON roteirista.id_empresa = e.id
+                        AND roteirista.perfil_id = 2
                         AND roteirista.id <> produtor.id
-                    INNER JOIN publicacao p\s
+                    INNER JOIN publicacao p
                         ON p.usuario_id = roteirista.id
-                    LEFT JOIN projeto proj\s
+                    LEFT JOIN projeto proj
                         ON proj.id = p.projeto_id
-                    LEFT JOIN feedback f\s
+                    LEFT JOIN feedback f
                         ON f.publicacao_id = p.id
-                    WHERE\s
-                        produtor.perfil_id = 2
+                        AND f.autor_id = produtor.id
+                    LEFT JOIN avaliacao a
+                        ON a.publicacao_id = p.id
+                        AND a.autor_id = produtor.id
+                    WHERE
+                        produtor.perfil_id = 1
                         AND produtor.notificacao = 1
                         AND produtor.dia_resumo_semanal = DAYOFWEEK(CURDATE())
                         AND (produtor.ultimo_resumo_enviado IS NULL OR produtor.ultimo_resumo_enviado < CURDATE())
@@ -56,6 +63,7 @@ public class CronDao {
                         AND (produtor.horario_fim IS NULL OR CURTIME() <= produtor.horario_fim)
                         AND p.criado_em >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
                         AND f.id IS NULL
+                        AND a.id IS NULL
                     ORDER BY produtor.id, p.criado_em DESC;
                 """;
 
@@ -68,6 +76,7 @@ public class CronDao {
                 PendenciaEmailEnvioCron pendente = agrupadoPorProdutor.get(idProdutor);
                 if (pendente == null) {
                     Produtor produtor = new Produtor(
+                            rs.getInt("id_produtor"),
                             rs.getString("nome_produtor"),
                             rs.getString("email_produtor"));
                     Empresa empresa = new Empresa(rs.getString("nome_empresa"));
