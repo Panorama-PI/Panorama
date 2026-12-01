@@ -453,6 +453,22 @@ CREATE TABLE IF NOT EXISTS filmes_db.projeto_genero (
     ON DELETE CASCADE
 );
  
+CREATE TABLE IF NOT EXISTS `filmes_db`.`pais` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `nome` VARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `uq_pais_nome` (`nome`)
+);
+
+
+ALTER TABLE filme ADD COLUMN id_pais INT NULL;
+
+ALTER TABLE filme
+  ADD CONSTRAINT fk_filme_pais
+    FOREIGN KEY (id_pais) REFERENCES pais(id) ON DELETE SET NULL;
+
+ALTER TABLE filme DROP COLUMN pais;
+
 -- vw_emails_pendentes (versão final, com horarios e avaliacao)
 CREATE OR REPLACE VIEW vw_emails_pendentes AS
  
