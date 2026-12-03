@@ -1047,7 +1047,8 @@ WHERE ranking = 1;
  -- ai no model vc meio q so vai precisar puxar as views daqui botando um where genero = ? e ranking <= 5 tendeu
  
  -- Gráfico: País de origem x Lucro (top 5 -> WHERE ranking <= 5) + linha "Média"
--- media_top5 = média dos 5 países exibidos (é isso que a linha do grafico ta mostrando)
+-- media_top5 = mediana dos 5 países exibidos (é isso que a linha do grafico ta mostrando)
+-- deixei o nome de media pra nao quebrar a integração, mas agora ta calculando mediana 
 CREATE OR REPLACE VIEW vw_prod_esp_grafico_pais_lucro AS
 SELECT
   genero,
@@ -1055,7 +1056,10 @@ SELECT
   lucro_total,
   qtd_filmes,
   ranking,
-  ROUND(AVG(CASE WHEN ranking <= 5 THEN lucro_total END)
+  -- MEDIANA do lucro_total dos países exibidos (top 5). O nome media_top5 foi mantido
+  -- para não quebrar o back/front. Com quantidade par, faz a média dos 2 valores centrais.
+  ROUND(AVG(CASE WHEN ranking IN (FLOOR((qtd_top + 1) / 2), CEIL((qtd_top + 1) / 2))
+                 THEN lucro_total END)
         OVER (PARTITION BY genero), 2) AS media_top5
 FROM (
   SELECT
@@ -1063,11 +1067,13 @@ FROM (
     pais,
     SUM(lucro) AS lucro_total,
     COUNT(*)   AS qtd_filmes,
-    ROW_NUMBER() OVER (PARTITION BY genero ORDER BY SUM(lucro) DESC) AS ranking
+    ROW_NUMBER() OVER (PARTITION BY genero ORDER BY SUM(lucro) DESC, pais) AS ranking,
+    LEAST(COUNT(*) OVER (PARTITION BY genero), 5) AS qtd_top   -- quantos países entram no top 5
   FROM vw_base_filme_genero
   WHERE lucro IS NOT NULL AND pais IS NOT NULL
   GROUP BY genero, pais
 ) t;
+SELECT * FROM vw_prod_esp_grafico_pais_lucro;
 -- Gráfico: Atores x Aparições em produções lucrativas (top 5 -> WHERE ranking <= 5)
 CREATE OR REPLACE VIEW vw_prod_esp_grafico_atores_aparicoes AS
 SELECT
