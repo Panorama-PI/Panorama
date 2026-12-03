@@ -70,57 +70,71 @@
         <section id="painel-filtros" class="painel-filtros" style="display: none;">
             <h3>Filtros avançados</h3>
 
-            <label for="filtro-genero">Gênero</label>
-            <select id="filtro-genero">
-                <option value="">Todos</option>
-                <option value="Drama">Drama</option>
-                <option value="Action">Ação</option>
-                <option value="Science Fiction">Ficção científica</option>
-                <option value="Adventure">Aventura</option>
-                <option value="Animation">Animação</option>
-                <option value="Family">Família</option>
-                <option value="Fantasy">Fantasia</option>
-                <option value="Comedy">Comédia</option>
-                <option value="Thriller">Suspense</option>
-                <option value="Crime">Crime</option>
-                <option value="Horror">Terror</option>
-                <option value="Mystery">Mistério</option>
-                <option value="History">História</option>
-                <option value="War">Guerra</option>
-                <option value="Documentary">Documentário</option>
-                <option value="Romance">Romance</option>
-                <option value="Music">Música</option>
-                <option value="Western">Faroeste</option>
-                <option value="TV Movie">Filme para TV</option>
-            </select>
+            <div class="filtros-grade">
 
-            <label for="filtro-pais">País</label>
-            <input id="filtro-pais" type="text" placeholder="Digite a sigla do País desejado Ex.: US">
+                <div class="campo-filtro">
+                    <label for="filtro-genero">Gênero</label>
+                    <select id="filtro-genero">
+                        <option value="">Todos</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Action">Ação</option>
+                        <option value="Science Fiction">Ficção científica</option>
+                        <option value="Adventure">Aventura</option>
+                        <option value="Animation">Animação</option>
+                        <option value="Family">Família</option>
+                        <option value="Fantasy">Fantasia</option>
+                        <option value="Comedy">Comédia</option>
+                        <option value="Thriller">Suspense</option>
+                        <option value="Crime">Crime</option>
+                        <option value="Horror">Terror</option>
+                        <option value="Mystery">Mistério</option>
+                        <option value="History">História</option>
+                        <option value="War">Guerra</option>
+                        <option value="Documentary">Documentário</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Music">Música</option>
+                        <option value="Western">Faroeste</option>
+                        <option value="TV Movie">Filme para TV</option>
+                    </select>
+                </div>
 
-            <div id="filtro-lucro-container">
-                <label for="filtro-operador-lucro">Lucro</label>
-                <select id="filtro-operador-lucro">
-                    <option value="">Não filtrar por lucro</option>
-                    <option value="maior">Maior ou igual a</option>
-                    <option value="menor">Menor ou igual a</option>
-                </select>
+                <div class="campo-filtro">
+                    <label for="filtro-pais">País</label>
+                    <input id="filtro-pais" type="text" placeholder="Digite a sigla do País desejado Ex.: US">
+                </div>
 
-                <input id="filtro-valor-lucro" type="number" placeholder="Valor do lucro">
+                <div id="filtro-lucro-container" class="campo-filtro">
+                    <label for="filtro-operador-lucro">Lucro</label>
+                    <div class="campo-duplo">
+                        <select id="filtro-operador-lucro">
+                            <option value="">Não filtrar por lucro</option>
+                            <option value="maior">Maior ou igual a</option>
+                            <option value="menor">Menor ou igual a</option>
+                        </select>
+
+                        <input id="filtro-valor-lucro" type="number" placeholder="Valor do lucro">
+                    </div>
+                </div>
+
+                <div id="filtro-avaliacao-container" class="campo-filtro" style="display: none;">
+                    <label for="filtro-operador-avaliacao">Avaliação</label>
+                    <div class="campo-duplo">
+                        <select id="filtro-operador-avaliacao">
+                            <option value="">Não filtrar por avaliação</option>
+                            <option value="maior">Maior ou igual a</option>
+                            <option value="menor">Menor ou igual a</option>
+                        </select>
+
+                        <input id="filtro-valor-avaliacao" type="number" placeholder="Valor da avaliação">
+                    </div>
+                </div>
+
+                <div class="campo-filtro">
+                    <label for="filtro-titulo">Nome para salvar o filtro</label>
+                    <input id="filtro-titulo" type="text" placeholder="Ex.: Filmes de ação lucrativos">
+                </div>
+
             </div>
-
-            <div id="filtro-avaliacao-container" style="display: none;">
-                <label for="filtro-operador-avaliacao">Avaliação</label>
-                <select id="filtro-operador-avaliacao">
-                    <option value="">Não filtrar por avaliação</option>
-                    <option value="maior">Maior ou igual a</option>
-                    <option value="menor">Menor ou igual a</option>
-                </select>
-
-                <input id="filtro-valor-avaliacao" type="number" placeholder="Valor da avaliação">
-            </div>
-
-            <label for="filtro-titulo">Nome para salvar o filtro</label>
-            <input id="filtro-titulo" type="text" placeholder="Ex.: Filmes de ação lucrativos">
 
             <div class="acoes-filtros">
                 <button type="button" onclick="aplicarFiltros()">Aplicar filtros</button>
