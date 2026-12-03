@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panorama | Visão Específica</title>
 
-    <link rel="stylesheet" href="./../../css/dashboard.css">
+    <link rel="stylesheet" href="../../css/dashboard.css">
     <script src="../../js/sessao.js"></script>
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -56,25 +56,28 @@
 
         </section>
 
+       
         <section class="kpi-cards">
 
             <div class="card kpi-card">
                 <p>País Mais Lucrativo</p>
                 <h2 id="kpi-pais-titulo">Carregando...</h2>
-                <span id="kpi-pais-detalhe">&nbsp;</span>
+                <span class="valor-kpi" id="kpi-pais-valor">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-pais-detalhe">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Ator com Mais Aparições em Filmes Lucrativos</p>
                 <h2 id="kpi-ator-titulo">Carregando...</h2>
-                <span id="kpi-ator-detalhe">&nbsp;</span><br>
-                <span id="kpi-ator-detalhe2"></span>
+                <span class="valor-kpi" id="kpi-ator-detalhe">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-ator-detalhe2">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Período de Pico de Lucro</p>
                 <h2 id="kpi-periodo-titulo">Carregando...</h2>
-                <span id="kpi-periodo-detalhe">&nbsp;</span>
+                <span class="valor-kpi" id="kpi-periodo-valor">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-periodo-detalhe">&nbsp;</span>
             </div>
 
         </section>
@@ -834,56 +837,60 @@
 
     // ===== Integração com o banco =====
     function preencherKpis(kpis) {
-        // KPI 1: país mais lucrativo
-        var pais = kpis.paisMaisLucrativo;
+            // KPI 1: país mais lucrativo
+            var pais = kpis.paisMaisLucrativo;
 
-        if (pais === null) {
-            setTexto('kpi-pais-titulo', 'Sem dados');
-            setTexto('kpi-pais-detalhe', '');
-        } else {
-            setTexto('kpi-pais-titulo', (pais.pais));
-
-            if (pais.pct_do_genero !== null) {
-                setTexto('kpi-pais-detalhe', 'Representa ' + pais.pct_do_genero + '% do lucro total do gênero');
+            if (pais === null) {
+                setTexto('kpi-pais-titulo', 'Sem dados');
+                setTexto('kpi-pais-valor', '');
+                setTexto('kpi-pais-detalhe', '');
             } else {
-                setTexto('kpi-pais-detalhe', 'Lucro total de ' + formatarDinheiro(pais.lucro_total));
+                setTexto('kpi-pais-titulo', pais.pais);
+                setTexto('kpi-pais-valor', formatarDinheiro(pais.lucro_total));
+
+                if (pais.pct_do_genero !== null && pais.pct_do_genero !== undefined) {
+                    setTexto('kpi-pais-detalhe', 'Representa ' + pais.pct_do_genero + '% do lucro total do gênero');
+                } else {
+                    setTexto('kpi-pais-detalhe', '');
+                }
             }
-        }
 
-        // KPI 2: ator com mais aparições (o detalhe tem duas linhas)
-        var ator = kpis.atorMaisAparicoes;
+            // KPI 2: ator com mais aparições
+            var ator = kpis.atorMaisAparicoes;
 
-        if (ator === null) {
-            setTexto('kpi-ator-titulo', 'Sem dados');
-            setTexto('kpi-ator-detalhe', '');
-            setTexto('kpi-ator-detalhe2', '');
-        } else {
-            setTexto('kpi-ator-titulo', ator.ator);
-            setTexto('kpi-ator-detalhe', ator.aparicoes + ' aparições');
-
-            if (ator.segundo_ator !== null) {
-                setTexto('kpi-ator-detalhe2', comSinal(ator.diferenca) + ' aparições que o 2º colocado ' + ator.segundo_ator);
-            } else {
+            if (ator === null) {
+                setTexto('kpi-ator-titulo', 'Sem dados');
+                setTexto('kpi-ator-detalhe', '');
                 setTexto('kpi-ator-detalhe2', '');
-            }
-        }
-
-        // KPI 3: período de pico de lucro
-        var pico = kpis.periodoPico;
-
-        if (pico === null) {
-            setTexto('kpi-periodo-titulo', 'Sem dados');
-            setTexto('kpi-periodo-detalhe', '');
-        } else {
-            setTexto('kpi-periodo-titulo', pico.periodo);
-
-            if (pico.vantagem_pct !== null) {
-                setTexto('kpi-periodo-detalhe', comSinal(pico.vantagem_pct) + '% acima da média anual do gênero');
             } else {
-                setTexto('kpi-periodo-detalhe', 'Lucro médio de ' + formatarDinheiro(pico.lucro_medio_periodo));
+                setTexto('kpi-ator-titulo', ator.ator);
+                setTexto('kpi-ator-detalhe', ator.aparicoes + ' aparições');
+
+                if (ator.segundo_ator !== null && ator.segundo_ator !== undefined) {
+                    setTexto('kpi-ator-detalhe2', comSinal(ator.diferenca) + ' aparições que o 2º colocado ' + ator.segundo_ator);
+                } else {
+                    setTexto('kpi-ator-detalhe2', '');
+                }
+            }
+
+            // KPI 3: período de pico de lucro
+            var pico = kpis.periodoPico;
+
+            if (pico === null) {
+                setTexto('kpi-periodo-titulo', 'Sem dados');
+                setTexto('kpi-periodo-valor', '');
+                setTexto('kpi-periodo-detalhe', '');
+            } else {
+                setTexto('kpi-periodo-titulo', pico.periodo);
+                setTexto('kpi-periodo-valor', formatarDinheiro(pico.lucro_medio_periodo));
+
+                if (pico.vantagem_pct !== null && pico.vantagem_pct !== undefined) {
+                    setTexto('kpi-periodo-detalhe', comSinal(pico.vantagem_pct) + '% acima da média anual do gênero');
+                } else {
+                    setTexto('kpi-periodo-detalhe', '');
+                }
             }
         }
-    }
 
     // Os valores chegam em dólar: país em bilhões, atores e período em milhões.
     function preencherGraficos(g) {
