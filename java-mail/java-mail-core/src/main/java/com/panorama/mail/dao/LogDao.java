@@ -1,33 +1,39 @@
-package school.sptech.dao;
+package com.panorama.mail.dao;
 
-import school.sptech.config.Conexao;
-import school.sptech.model.Log;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Timestamp;
+import com.panorama.mail.config.ConnectionProvider;
+import com.panorama.mail.model.Log;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 public class LogDao {
 
-    public boolean inserirLog(Log log) throws SQLException {
+    ConnectionProvider connectionProvider = new ConnectionProvider();
+    public JdbcTemplate jdbcTemplate = connectionProvider.getConnection();
+
+    public Boolean inserirLog(Log log) {
+        if (log == null) {
+            return false;
+        }
+
         String sql = "INSERT INTO log_execucao(nivel,origem,mensagem,data_hora) VALUES (?,?,?,NOW())";
 
-        try(
-                Connection conn = Conexao.Conexao();
-                PreparedStatement ps = conn.prepareStatement(sql)
-        ){
-            ps.setString(1,log.getNivel());
-            ps.setString(2,log.getOrigem());
-            ps.setString(3,log.getMensagem());
-
-            Integer linhasAfetadas = ps.executeUpdate();
+        try {
+            int linhasAfetadas = jdbcTemplate.update(
+                    sql,
+                    limitar(log.getNivel(), 10),
+                    limitar(log.getOrigem(), 100),
+                    limitar(log.getMensagem(), 255)
+            );
             return linhasAfetadas > 0;
-        }catch (SQLException e){
-            System.out.println("Erro ao inserir log no banco de dados " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("[ERROR] Erro ao inserir log no banco de dados: " + e.getMessage());
             return false;
         }
     }
 
-
+    private String limitar(String valor, int max) {
+        if (valor == null) {
+            return "";
+        }
+        return valor.length() > max ? valor.substring(0, max) : valor;
+    }
 }
