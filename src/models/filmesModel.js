@@ -1,4 +1,3 @@
-
 var database = require("../database/config");
 
 function montarFiltros(filtros) {
@@ -10,8 +9,9 @@ function montarFiltros(filtros) {
             AND EXISTS (
                 SELECT 1
                 FROM filme_genero fg
-                WHERE fg.filme_id = f.id
-                AND fg.genero = ?
+                INNER JOIN genero g ON g.id = fg.id_genero
+                WHERE fg.id_filme = f.id
+                AND g.nome = ?
             )
         `;
 
@@ -19,7 +19,15 @@ function montarFiltros(filtros) {
     }
 
     if (filtros.pais) {
-        where += " AND f.pais = ?";
+        where += `
+            AND EXISTS (
+                SELECT 1
+                FROM pais p
+                WHERE p.id = f.id_pais
+                AND p.nome = ?
+            )
+        `;
+
         parametros.push(filtros.pais);
     }
 
@@ -60,32 +68,42 @@ function montarFiltros(filtros) {
 }
 
 
+// Colunas usadas pela pesquisa e pelo top 10
+var selectFilmes = `
+    SELECT
+        f.id,
+        f.nome AS titulo,
+        (
+            SELECT p.nome
+            FROM pais p
+            WHERE p.id = f.id_pais
+        ) AS pais,
+        f.score AS avaliacao,
+        (f.receita - f.orcamento) AS lucro,
+        (
+            SELECT g.nome
+            FROM filme_genero fg
+            INNER JOIN genero g ON g.id = fg.id_genero
+            WHERE fg.id_filme = f.id
+            ORDER BY fg.id
+            LIMIT 1
+        ) AS genero,
+        (
+            SELECT a.nome
+            FROM filme_ator fa
+            INNER JOIN ator a ON a.id = fa.id_ator
+            WHERE fa.id_filme = f.id
+            ORDER BY fa.id
+            LIMIT 1
+        ) AS atorPrincipal
+    FROM filme f
+`;
+
+
 function pesquisar(filtros, limite, offset) {
     var filtrosSql = montarFiltros(filtros);
 
-    var instrucaoSql = `
-        SELECT
-            f.id,
-            f.nome AS titulo,
-            f.pais,
-            f.score AS avaliacao,
-            (f.receita - f.orcamento) AS lucro,
-            (
-                SELECT fg.genero
-                FROM filme_genero fg
-                WHERE fg.filme_id = f.id
-                LIMIT 1
-            ) AS genero,
-            (
-                SELECT fe.ator
-                FROM filme_elenco fe
-                WHERE fe.filme_id = f.id
-                LIMIT 1
-            ) AS atorPrincipal
-        FROM filme f
-    `;
-
-    instrucaoSql += filtrosSql.where;
+    var instrucaoSql = selectFilmes + filtrosSql.where;
     instrucaoSql += " ORDER BY f.nome, f.id";
     instrucaoSql += " LIMIT " + Number(limite) + " OFFSET " + Number(offset);
 
@@ -103,28 +121,7 @@ function contar(filtros) {
 
 
 function top10(tipoVisao) {
-    var instrucaoSql = `
-        SELECT
-            f.id,
-            f.nome AS titulo,
-            f.pais,
-            f.score AS avaliacao,
-            (f.receita - f.orcamento) AS lucro,
-            (
-                SELECT fg.genero
-                FROM filme_genero fg
-                WHERE fg.filme_id = f.id
-                LIMIT 1
-            ) AS genero,
-            (
-                SELECT fe.ator
-                FROM filme_elenco fe
-                WHERE fe.filme_id = f.id
-                LIMIT 1
-            ) AS atorPrincipal
-        FROM filme f
-        WHERE
-    `;
+    var instrucaoSql = selectFilmes + " WHERE ";
 
     if (tipoVisao == "produtor") {
         instrucaoSql += `
