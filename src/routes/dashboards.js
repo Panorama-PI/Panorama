@@ -12,6 +12,10 @@ router.get("/produtor/especifica", function (req, res, next) {
     dashboardsController.produtorEspecifica(req, res, next);
 });
 
+router.get("/roteirista/geral", function (req, res, next) {
+    dashboardsController.roteiristaGeral(req, res, next);
+});
+
 router.get("/roteirista/especifica", function (req, res, next) {
     dashboardsController.roteiristaEspecifica(req, res, next);
 });
