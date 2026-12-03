@@ -117,7 +117,7 @@
                 <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
                 <span class="valor-kpi">
-                    <span id="kpi-palavra-valor">&nbsp;</span> <small>sinopses</small>
+                    <span id="kpi-palavra-valor">&nbsp;</span> <small>gêneros (top 10)</small>
                 </span>
 
                 <span class="comparacao-kpi" id="kpi-palavra-detalhe">&nbsp;</span>
@@ -515,7 +515,7 @@
                         },
 
                         title: tituloGrafico(
-                            'Elementos narrativos mais frequentes nas sinopses'
+                            'Elementos narrativos mais frequentes do gênero'
                         ),
 
                         subtitle: subtituloGrafico(nomeGeneroSelecionado()),
@@ -523,7 +523,7 @@
                         tooltip: {
                             callbacks: {
                                 label: (ctx) =>
-                                    ` ${ctx.parsed.x} sinopses`
+                                    ` Está no top 10 de ${ctx.parsed.x} gênero(s)`
                             }
                         }
                     },
@@ -544,7 +544,7 @@
 
                             title: {
                                 display: true,
-                                text: 'Sinopses que contêm a palavra',
+                                text: 'Gêneros em que a palavra está no top 10',
                                 color: '#FFFFFF',
                                 font: {
                                     size: 12
@@ -692,7 +692,7 @@
                 }
             }
 
-            // KPI 3: palavra mais recorrente nas sinopses (palavras em inglês, como estão no banco)
+            // KPI 3: palavra mais recorrente do gênero (1ª do top 10; palavras em inglês, como estão no banco)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -701,12 +701,12 @@
                 setTexto('kpi-palavra-detalhe', '');
             } else {
                 setTexto('kpi-palavra-titulo', palavra.palavra);
-                setTexto('kpi-palavra-valor', palavra.ocorrencias);
+                setTexto('kpi-palavra-valor', palavra.qtd_generos);
 
-                if (palavra.vantagem_pct !== null) {
-                    setTexto('kpi-palavra-detalhe', comSinal(palavra.vantagem_pct, 1) + '% acima do 2º lugar (' + palavra.segunda_palavra + ')');
+                if (palavra.segunda_palavra !== null) {
+                    setTexto('kpi-palavra-detalhe', '1ª do gênero (2ª: ' + palavra.segunda_palavra + ')');
                 } else {
-                    setTexto('kpi-palavra-detalhe', '');
+                    setTexto('kpi-palavra-detalhe', '1ª do gênero');
                 }
             }
 
@@ -768,7 +768,7 @@
 
             atualizarGraficoRoteirista(chartElementosSinopse, 'pluginMediaHorizontal',
                 pegarTextos(g.palavras, 'palavra'),
-                pegarNumeros(g.palavras, 'ocorrencias', 1),
+                pegarNumeros(g.palavras, 'qtd_generos', 1),
                 null);
 
             atualizarGraficoRoteirista(chartDistribuicaoAvaliacoes, null,
