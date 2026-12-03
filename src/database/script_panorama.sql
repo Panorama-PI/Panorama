@@ -469,6 +469,11 @@ ALTER TABLE filme
 
 ALTER TABLE filme DROP COLUMN pais;
 
+
+ALTER TABLE genero_palavra
+  ADD CONSTRAINT uq_genero_palavra UNIQUE (id_genero, nome),
+  DROP INDEX idx_genero_palavra;
+
 -- vw_emails_pendentes (versão final, com horarios e avaliacao)
 CREATE OR REPLACE VIEW vw_emails_pendentes AS
  
