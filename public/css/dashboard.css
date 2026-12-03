@@ -585,3 +585,37 @@ body {
   height: 340px;
   overflow: hidden;
 }
+
+/* ===== Correção: KPIs e gráficos vazando do card (valem para produtor e roteirista) ===== */
+
+.dash .kpi-card {
+  overflow: hidden;
+}
+
+/* Título do KPI (nome do gênero/país/ator) quebra em vez de passar da borda do card */
+.dash .kpi-card h2 {
+  font-size: clamp(20px, 1.9vw, 28px);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Valor e comparação podem quebrar de linha quando o texto é longo */
+.dash .kpi-card .valor-kpi,
+.dash .kpi-card .comparacao-kpi {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.dash .kpi-card .comparacao-kpi {
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+/* Gráficos: nada passa da borda do card */
+.charts .chart-card,
+.chart-lucro {
+  overflow: hidden;
+  min-width: 0;
+  box-sizing: border-box;
+}
