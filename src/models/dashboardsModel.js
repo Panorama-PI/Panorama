@@ -204,14 +204,30 @@ function roteiristaEspecificaGenerosAssociados(genero, limite) {
     return database.executar(instrucaoSql, [genero, limite]);
 }
 
-// Gráfico: Elementos narrativos (palavras) mais frequentes nas sinopses do gênero (top 5)
-// ocorrencias = quantidade de sinopses do gênero que contêm a palavra
+// Gráfico: Elementos narrativos (palavras) do gênero (top N)
+// Usa SÓ a tabela genero_palavra (o Apache POI grava as 10 palavras mais frequentes de cada gênero,
+// da mais para a menos frequente). Não há contagem de sinopses no banco, então:
+//   - a ORDEM vem do id (menor id = mais frequente no gênero, pois foi gravada primeiro);
+//   - o VALOR do gráfico é em quantos gêneros a palavra aparece entre as 10 mais (qtd_generos).
+// MIN(gp.id) / COUNT(DISTINCT ...) também protegem caso a mesma palavra tenha sido gravada duas vezes.
 function roteiristaEspecificaPalavras(genero, limite) {
     var instrucaoSql = `
-        SELECT palavra, ocorrencias, ranking
-        FROM vw_rot_esp_grafico_palavras
-        WHERE genero = ? AND ranking <= ?
-        ORDER BY ranking
+        SELECT p.palavra, t.qtd_generos, p.posicao
+        FROM (
+            SELECT gp.nome AS palavra, MIN(gp.id) AS ordem_gravacao,
+                   ROW_NUMBER() OVER (ORDER BY MIN(gp.id)) AS posicao
+            FROM genero_palavra gp
+            INNER JOIN genero g ON g.id = gp.id_genero
+            WHERE g.nome = ?
+            GROUP BY gp.nome
+        ) p
+        INNER JOIN (
+            SELECT nome, COUNT(DISTINCT id_genero) AS qtd_generos
+            FROM genero_palavra
+            GROUP BY nome
+        ) t ON t.nome = p.palavra
+        WHERE p.posicao <= ?
+        ORDER BY p.posicao
     `;
     return database.executar(instrucaoSql, [genero, limite]);
 }
@@ -240,44 +256,79 @@ function roteiristaEspecificaKpiPctPositivas(genero) {
 // Referência do KPI acima: % de positivas somando todos os gêneros.
 // Sai da mesma view do KPI (sem view nova). Atenção: um filme com vários gêneros
 // entra uma vez por gênero, igual às outras views que usam vw_base_filme_genero.
+// Esse valor NÃO depende do gênero escolhido, então fica em cache por 1 hora
+// (evita varrer a view inteira a cada troca de gênero no select).
+var CACHE_REFERENCIA_MS = 60 * 60 * 1000;
+var cacheReferencia = null; // { quando: timestamp, dados: [...] }
+
 function roteiristaEspecificaPctPositivasReferencia() {
+    if (cacheReferencia && Date.now() - cacheReferencia.quando < CACHE_REFERENCIA_MS) {
+        return Promise.resolve(cacheReferencia.dados);
+    }
+
     var instrucaoSql = `
         SELECT ROUND(100 * SUM(qtd_positivas) / SUM(qtd_filmes), 0) AS pct_referencia
         FROM vw_rot_esp_kpi_pct_avaliacoes_positivas
     `;
+    return database.executar(instrucaoSql).then(function (dados) {
+        cacheReferencia = { quando: Date.now(), dados: dados };
+        return dados;
+    });
+}
+
+
+// ---------------------------------------------------------------------
+// 4) ROTEIRISTA · VISÃO GERAL
+// ---------------------------------------------------------------------
+
+// Gráfico: Avaliação média x Gênero (top N)
+function roteiristaGeralNotaGenero(limite) {
+    var instrucaoSql = `
+        SELECT genero, nota_media, qtd_filmes, media_geral, ranking
+        FROM vw_rot_geral_grafico_nota_genero
+        WHERE ranking <= ?
+        ORDER BY ranking
+    `;
+    return database.executar(instrucaoSql, [limite]);
+}
+
+// Gráfico: Avaliação média x País de origem (top N)
+function roteiristaGeralNotaPais(limite) {
+    var instrucaoSql = `
+        SELECT pais, nota_media, qtd_filmes, media_geral, media_top5, ranking
+        FROM vw_rot_geral_grafico_nota_pais
+        WHERE ranking <= ?
+        ORDER BY ranking
+    `;
+    return database.executar(instrucaoSql, [limite]);
+}
+
+// Gráfico: Palavras que aparecem entre as 10 mais frequentes de MAIS gêneros (top N)
+// Usa só genero_palavra. qtd_generos = em quantos gêneros a palavra está no top 10.
+// Empate: ordem alfabética (resultado sempre igual).
+function roteiristaGeralPalavras(limite) {
+    var instrucaoSql = `
+        SELECT nome AS palavra, COUNT(DISTINCT id_genero) AS qtd_generos
+        FROM genero_palavra
+        GROUP BY nome
+        ORDER BY qtd_generos DESC, nome
+        LIMIT ?
+    `;
+    return database.executar(instrucaoSql, [limite]);
+}
+
+// KPI: gênero mais associado a outros gêneros (devolve os 2 primeiros para comparar com o 2º lugar).
+// Mesma conta da view vw_rot_geral_kpi_genero_associado, só que com LIMIT 2 em vez de LIMIT 1.
+function roteiristaGeralKpiGeneroAssociado() {
+    var instrucaoSql = `
+        SELECT genero, SUM(qtd_filmes) AS total_associacoes
+        FROM vw_base_genero_associacao
+        GROUP BY genero
+        ORDER BY total_associacoes DESC, genero
+        LIMIT 2
+    `;
     return database.executar(instrucaoSql);
 }
-
-// KPI: país com melhor média de avaliações
-function roteiristaEspecificaKpiPaisMelhorNota(genero) {
-    var instrucaoSql = `
-        SELECT pais, nota_media
-        FROM vw_rot_esp_kpi_pais_melhor_nota
-        WHERE genero = ?
-    `;
-    return database.executar(instrucaoSql, [genero]);
-}
-
-// KPI: palavra mais recorrente nas sinopses
-function roteiristaEspecificaKpiPalavraRecorrente(genero) {
-    var instrucaoSql = `
-        SELECT palavra, ocorrencias
-        FROM vw_rot_esp_kpi_palavra_recorrente
-        WHERE genero = ?
-    `;
-    return database.executar(instrucaoSql, [genero]);
-}
-
-// KPI: gênero mais associado
-function roteiristaEspecificaKpiGeneroAssociado(genero) {
-    var instrucaoSql = `
-        SELECT genero_associado, percentual
-        FROM vw_rot_esp_kpi_genero_associado
-        WHERE genero = ?
-    `;
-    return database.executar(instrucaoSql, [genero]);
-}
-
 
 
 
@@ -308,7 +359,9 @@ module.exports = {
     roteiristaEspecificaDistribuicaoNotas,
     roteiristaEspecificaKpiPctPositivas,
     roteiristaEspecificaPctPositivasReferencia,
-    roteiristaEspecificaKpiPaisMelhorNota,
-    roteiristaEspecificaKpiPalavraRecorrente,
-    roteiristaEspecificaKpiGeneroAssociado
+
+    roteiristaGeralNotaGenero,
+    roteiristaGeralNotaPais,
+    roteiristaGeralPalavras,
+    roteiristaGeralKpiGeneroAssociado
 };
