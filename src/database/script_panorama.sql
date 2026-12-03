@@ -632,7 +632,6 @@ ALTER TABLE feedback
 ADD CONSTRAINT fk_feedback_usuario
 FOREIGN KEY (autor_id) REFERENCES usuario(id)
 ON DELETE CASCADE;
- 
 ALTER TABLE feedback
 ADD COLUMN avaliacao TINYINT UNSIGNED NOT NULL DEFAULT 0;
  

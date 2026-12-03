@@ -2,6 +2,7 @@ package com.panorama.mail;
 
 import com.panorama.mail.config.EmailConfig;
 import com.panorama.mail.dao.EmailDao;
+import com.panorama.mail.dao.LogDao;
 import com.panorama.mail.model.*;
 import com.panorama.mail.service.EmailService;
 import io.github.cdimascio.dotenv.Dotenv;
@@ -27,13 +28,21 @@ public class Main {
         );
 
 
-        EmailService emailService = new EmailService(config);
+        LogDao logDao = new LogDao();
+        EmailService emailService = new EmailService(config, logDao);
         EmailDao emailDao = new EmailDao();
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("[INFO] Encerrando worker de e-mails...");
+            Log logEncerramento = new Log("WARN", "Main/JavaMail", "Encerrando worker de e-mails...");
+            logDao.inserirLog(logEncerramento);
+            System.out.println(logEncerramento);
+
             scheduler.shutdown();
         }));
+
+        Log logInicio = new Log("INFO", "Main/JavaMail", "Iniciando worker de e-mails...");
+        logDao.inserirLog(logInicio);
+        System.out.println(logInicio);
 
         scheduler.scheduleWithFixedDelay(() -> {
             try {
@@ -41,15 +50,21 @@ public class Main {
                 for (PendenciaEmailEnvio pendente : pendentes) {
                     Boolean enviado = emailService.enviarEmail(pendente);
 
-                    if(enviado){
-                        System.out.println("[DEBUG] Email enviado com sucesso");
+                    if (enviado) {
+                        String destinatario = pendente.getRoteirista() != null ? pendente.getRoteirista().getEmail() : "desconhecido";
+                        Log logEmail = new Log("INFO", "Main/JavaMail",
+                                "Email (" + pendente.getTipo() + ") enviado com sucesso para " + destinatario);
+                        logDao.inserirLog(logEmail);
+                        System.out.println(logEmail);
                     }
                 }
                 if (pendentes.isEmpty()) {
                     System.out.println("[DEBUG] Nenhum email pendente encontrado...");
                 }
             } catch (Exception e) {
-                System.err.println("[ERRO] Erro ao enviar e-mail: " + e.getMessage());
+                Log logErro = new Log("ERROR", "Main/JavaMail", "Erro ao enviar e-mail: " + e.getMessage());
+                logDao.inserirLog(logErro);
+                System.err.println(logErro);
                 e.printStackTrace();
             }
         }, 0, 15, TimeUnit.SECONDS);
