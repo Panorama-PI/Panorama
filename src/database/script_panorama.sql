@@ -1,4 +1,3 @@
-
 -- MySQL Workbench Forward Engineering
  
 -- -----------------------------------------------------
@@ -7,7 +6,7 @@
 -- -----------------------------------------------------
 -- Schema filmes_db
 -- -----------------------------------------------------
-drop database filmes_db;
+drop database if exists filmes_db;
 -- -----------------------------------------------------
 -- Schema filmes_db
 -- -----------------------------------------------------
@@ -667,12 +666,13 @@ FROM (
     f.score,
     f.orcamento,
     f.receita,
-    f.pais AS pais,
+    p.nome AS pais,                 -- CORRIGIDO: o país agora vem da tabela pais
     CASE WHEN f.orcamento > 0 AND f.receita > 0
          THEN f.receita - f.orcamento END AS lucro,
     CASE WHEN f.orcamento > 0 AND f.receita > 0
          THEN f.receita / f.orcamento END AS roi
   FROM filme f
+  LEFT JOIN pais p ON p.id = f.id_pais   -- LEFT JOIN: mantém filmes sem país
 ) t;
  
 -- Um registro por filme x gênero (sem duplicidades)
@@ -762,13 +762,14 @@ GROUP BY genero;
 CREATE OR REPLACE VIEW vw_rot_geral_grafico_nota_pais AS
 WITH por_pais AS (
   SELECT
-    pais,
-    ROUND(AVG(score), 1) AS nota_media,
-    COUNT(*)             AS qtd_filmes,
-    ROW_NUMBER() OVER (ORDER BY AVG(score) DESC, pais) AS ranking
-  FROM filme
-  WHERE score IS NOT NULL AND pais IS NOT NULL
-  GROUP BY pais
+    p.nome AS pais,                 -- CORRIGIDO: o país agora vem da tabela pais
+    ROUND(AVG(f.score), 1) AS nota_media,
+    COUNT(*)               AS qtd_filmes,
+    ROW_NUMBER() OVER (ORDER BY AVG(f.score) DESC, p.nome) AS ranking
+  FROM filme f
+  INNER JOIN pais p ON p.id = f.id_pais
+  WHERE f.score IS NOT NULL
+  GROUP BY p.nome
   HAVING COUNT(*) >= 5                      -- amostra mínima por país
 )
 SELECT
@@ -1067,7 +1068,6 @@ FROM (
   WHERE lucro IS NOT NULL AND pais IS NOT NULL
   GROUP BY genero, pais
 ) t;
-
 -- Gráfico: Atores x Aparições em produções lucrativas (top 5 -> WHERE ranking <= 5)
 CREATE OR REPLACE VIEW vw_prod_esp_grafico_atores_aparicoes AS
 SELECT
@@ -1164,11 +1164,3 @@ SELECT
   lucro_medio_periodo
 FROM vw_prod_esp_base_janela_pico
 WHERE ranking = 1;
-
-
- 
-SET SQL_MODE=@OLD_SQL_MODE;
-SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
-SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
- 
- 
