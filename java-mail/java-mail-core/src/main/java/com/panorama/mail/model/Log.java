@@ -1,4 +1,4 @@
-package school.sptech.model;
+package com.panorama.mail.model;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -67,7 +67,8 @@ public class Log {
 
     @Override
     public String toString() {
+        LocalDateTime timestamp = dataHora != null ? dataHora : LocalDateTime.now();
         return "[ " + nivel + " ] [ " + origem + " ] [ " + mensagem + " ] [ " +
-                dataHora.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")) + " ]";
+                timestamp.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")) + " ]";
     }
 }
