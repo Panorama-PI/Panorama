@@ -231,16 +231,15 @@ function roteiristaEspecifica(req, res, next) {
 
     genero = genero.trim();
 
+    // Os KPIs de país, palavra e gênero associado são sempre a 1ª linha (ranking 1) do gráfico
+    // correspondente, então não precisam de consulta própria (antes eram 3 consultas repetidas).
     Promise.all([
         dashboardsModel.roteiristaEspecificaNotaPais(genero, LIMITE_TOP),             // r[0]
         dashboardsModel.roteiristaEspecificaGenerosAssociados(genero, LIMITE_TOP),    // r[1]
         dashboardsModel.roteiristaEspecificaPalavras(genero, LIMITE_TOP),             // r[2]
         dashboardsModel.roteiristaEspecificaDistribuicaoNotas(genero),                // r[3]
         dashboardsModel.roteiristaEspecificaKpiPctPositivas(genero),                  // r[4]
-        dashboardsModel.roteiristaEspecificaPctPositivasReferencia(),                 // r[5]
-        dashboardsModel.roteiristaEspecificaKpiPaisMelhorNota(genero),                // r[6]
-        dashboardsModel.roteiristaEspecificaKpiPalavraRecorrente(genero),             // r[7]
-        dashboardsModel.roteiristaEspecificaKpiGeneroAssociado(genero)                // r[8]
+        dashboardsModel.roteiristaEspecificaPctPositivasReferencia()                  // r[5]
     ])
         .then(function (r) {
             var notaPais = r[0];
@@ -272,54 +271,46 @@ function roteiristaEspecifica(req, res, next) {
             }
 
             // KPI 2: país com melhor média (compara com o 2º colocado do gráfico)
-            if (r[6].length > 0) {
+            if (notaPais.length > 0) {
                 var segundoPais = null;
                 var vantagemPais = null;
 
                 if (notaPais.length > 1) {
                     segundoPais = notaPais[1].pais;
-                    vantagemPais = calcularVantagem(r[6][0].nota_media, notaPais[1].nota_media, 1);
+                    vantagemPais = calcularVantagem(notaPais[0].nota_media, notaPais[1].nota_media, 1);
                 }
 
                 kpis.paisMelhorNota = {
-                    pais: r[6][0].pais,
-                    nota_media: Number(r[6][0].nota_media),
+                    pais: notaPais[0].pais,
+                    nota_media: Number(notaPais[0].nota_media),
                     segundo_pais: segundoPais,
                     vantagem_pct: vantagemPais
                 };
             }
 
-            // KPI 3: palavra mais recorrente (compara com o 2º colocado do gráfico)
-            if (r[7].length > 0) {
-                var segundaPalavra = null;
-                var vantagemPalavra = null;
-
-                if (palavras.length > 1) {
-                    segundaPalavra = palavras[1].palavra;
-                    vantagemPalavra = calcularVantagem(r[7][0].ocorrencias, palavras[1].ocorrencias, 1);
-                }
-
+            // KPI 3: palavra mais recorrente do gênero = a 1ª do gráfico (a ordem vem da gravação do Apache POI).
+            // Não existe contagem de sinopses no banco; mostramos em quantos gêneros ela aparece no top 10.
+            if (palavras.length > 0) {
                 kpis.palavraMaisRecorrente = {
-                    palavra: r[7][0].palavra,
-                    ocorrencias: Number(r[7][0].ocorrencias),
-                    segunda_palavra: segundaPalavra,
-                    vantagem_pct: vantagemPalavra
+                    palavra: palavras[0].palavra,
+                    qtd_generos: Number(palavras[0].qtd_generos),
+                    segunda_palavra: palavras.length > 1 ? palavras[1].palavra : null
                 };
             }
 
             // KPI 4: gênero mais associado (compara com o 2º colocado do gráfico)
-            if (r[8].length > 0) {
+            if (generosAssociados.length > 0) {
                 var segundoGenero = null;
                 var vantagemGenero = null;
 
                 if (generosAssociados.length > 1) {
                     segundoGenero = generosAssociados[1].genero_associado;
-                    vantagemGenero = calcularVantagem(r[8][0].percentual, generosAssociados[1].percentual, 1);
+                    vantagemGenero = calcularVantagem(generosAssociados[0].percentual, generosAssociados[1].percentual, 1);
                 }
 
                 kpis.generoAssociado = {
-                    genero: r[8][0].genero_associado,
-                    percentual: Number(r[8][0].percentual),
+                    genero: generosAssociados[0].genero_associado,
+                    percentual: Number(generosAssociados[0].percentual),
                     segundo_genero: segundoGenero,
                     vantagem_pct: vantagemGenero
                 };
@@ -342,12 +333,111 @@ function roteiristaEspecifica(req, res, next) {
         });
 }
 
+// ROTEIRISTA · VISÃO GERAL
+// Os KPIs de gênero, país e palavra são a 1ª linha do gráfico correspondente (sem consulta extra).
+function roteiristaGeral(req, res, next) {
+    Promise.all([
+        dashboardsModel.roteiristaGeralNotaGenero(LIMITE_GENEROS),    // r[0]
+        dashboardsModel.roteiristaGeralNotaPais(LIMITE_TOP),          // r[1]
+        dashboardsModel.roteiristaGeralPalavras(LIMITE_TOP),          // r[2]
+        dashboardsModel.roteiristaGeralKpiGeneroAssociado()           // r[3] (2 linhas: 1º e 2º lugar)
+    ])
+        .then(function (r) {
+            var notaGenero = r[0];
+            var notaPais = r[1];
+            var palavras = r[2];
+            var associados = r[3];
 
+            var kpis = {
+                generoMelhorNota: null,
+                paisMelhorNota: null,
+                palavraMaisRecorrente: null,
+                generoAssociado: null
+            };
 
+            // KPI 1: gênero com melhor média (compara com a média de todos os gêneros)
+            if (notaGenero.length > 0) {
+                kpis.generoMelhorNota = {
+                    genero: notaGenero[0].genero,
+                    nota_media: Number(notaGenero[0].nota_media),
+                    media_geral: Number(notaGenero[0].media_geral),
+                    vantagem_pct: calcularVantagem(notaGenero[0].nota_media, notaGenero[0].media_geral, 1)
+                };
+            }
+
+            // KPI 2: país com melhor média (compara com o 2º colocado)
+            if (notaPais.length > 0) {
+                var segundoPais = null;
+                var vantagemPais = null;
+
+                if (notaPais.length > 1) {
+                    segundoPais = notaPais[1].pais;
+                    vantagemPais = calcularVantagem(notaPais[0].nota_media, notaPais[1].nota_media, 1);
+                }
+
+                kpis.paisMelhorNota = {
+                    pais: notaPais[0].pais,
+                    nota_media: Number(notaPais[0].nota_media),
+                    segundo_pais: segundoPais,
+                    vantagem_pct: vantagemPais
+                };
+            }
+
+            // KPI 3: palavra que está no top 10 de mais gêneros (compara com o 2º colocado)
+            if (palavras.length > 0) {
+                var segundaPalavra = null;
+                var diferencaGeneros = null;
+
+                if (palavras.length > 1) {
+                    segundaPalavra = palavras[1].palavra;
+                    diferencaGeneros = Number(palavras[0].qtd_generos) - Number(palavras[1].qtd_generos);
+                }
+
+                kpis.palavraMaisRecorrente = {
+                    palavra: palavras[0].palavra,
+                    qtd_generos: Number(palavras[0].qtd_generos),
+                    segunda_palavra: segundaPalavra,
+                    diferenca_generos: diferencaGeneros
+                };
+            }
+
+            // KPI 4: gênero mais associado a outros gêneros (compara com o 2º colocado)
+            if (associados.length > 0) {
+                var segundoAssociado = null;
+                var vantagemAssociado = null;
+
+                if (associados.length > 1) {
+                    segundoAssociado = associados[1].genero;
+                    vantagemAssociado = calcularVantagem(associados[0].total_associacoes, associados[1].total_associacoes, 1);
+                }
+
+                kpis.generoAssociado = {
+                    genero: associados[0].genero,
+                    total_associacoes: Number(associados[0].total_associacoes),
+                    segundo_genero: segundoAssociado,
+                    vantagem_pct: vantagemAssociado
+                };
+            }
+
+            res.json({
+                kpis: kpis,
+                graficos: {
+                    notaGenero: notaGenero,
+                    notaPais: notaPais,
+                    palavras: palavras
+                }
+            });
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            next(erro);
+        });
+}
 
 
 module.exports = {
     produtorGeral,
     produtorEspecifica,
+    roteiristaGeral,
     roteiristaEspecifica
 };
