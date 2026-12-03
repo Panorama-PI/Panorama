@@ -55,61 +55,49 @@
             <div class="card kpi-card">
                 <p>Gênero com melhor média de avaliações</p>
 
-                <h2>Romance</h2>
+                <h2 id="kpi-genero-titulo">Carregando...</h2>
 
-                <span id="melhor-genero" class="valor-kpi">
-                    8,4 <small>estrelas IMDb</small>
+                <span class="valor-kpi">
+                    <span id="kpi-genero-valor">&nbsp;</span> <small>estrelas IMDb</small>
                 </span>
 
-                <span class="comparacao-kpi">
-                    <i class="fa-solid fa-arrow-trend-up"></i>
-                    10,5% acima da média 
-                </span>
+                <span class="comparacao-kpi" id="kpi-genero-detalhe">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>País com melhor média de avaliações</p>
 
-                <h2>Estados Unidos</h2>
+                <h2 id="kpi-pais-titulo">Carregando...</h2>
 
-                <span id="melhor-pais" class="valor-kpi">
-                    8,2 <small>estrelas IMDb</small>
+                <span class="valor-kpi">
+                    <span id="kpi-pais-valor">&nbsp;</span> <small>estrelas IMDb</small>
                 </span>
 
-                <span class="comparacao-kpi">
-                    <i class="fa-solid fa-arrow-trend-up"></i>
-                    2,5% acima do 2º lugar
-                </span>
+                <span class="comparacao-kpi" id="kpi-pais-detalhe">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Palavra mais recorrente nas sinopses</p>
 
-                <h2>Genialidade</h2>
+                <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
-                <span id="palavra-recorrente" class="valor-kpi">
-                    76 <small>aparições</small>
+                <span class="valor-kpi">
+                    <span id="kpi-palavra-valor">&nbsp;</span> <small>gêneros (top 10)</small>
                 </span>
 
-                <span class="comparacao-kpi">
-                    <i class="fa-solid fa-arrow-trend-up"></i>
-                    24,6% acima do 2º lugar
-                </span>
+                <span class="comparacao-kpi" id="kpi-palavra-detalhe">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Gênero mais associado a outros gêneros</p>
 
-                <h2>Aventura</h2>
+                <h2 id="kpi-associado-titulo">Carregando...</h2>
 
-                <span id="genero-associado" class="valor-kpi">
-                    12 <small>associações</small>
+                <span class="valor-kpi">
+                    <span id="kpi-associado-valor">&nbsp;</span> <small>associações</small>
                 </span>
 
-                <span class="comparacao-kpi">
-                    <i class="fa-solid fa-arrow-trend-up"></i>
-                    20% acima do 2º lugar
-                </span>
+                <span class="comparacao-kpi" id="kpi-associado-detalhe">&nbsp;</span>
             </div>
 
         </section>
@@ -214,23 +202,15 @@
         Chart.register(pluginMedia);
 
 
-        new Chart(document.getElementById('chartAvaliacaoGenero'), {
+        const chartAvaliacaoGenero = new Chart(document.getElementById('chartAvaliacaoGenero'), {
 
             type: 'bar',
 
             data: {
-                labels: [
-                    'Romance',
-                    'Ficção',
-                    'Aventura',
-                    'Comédia',
-                    'Ação',
-                    'Drama',
-                    'Terror'
-                ],
+                labels: [],
 
                 datasets: [{
-                    data: [8.4, 8.1, 7.9, 7.8, 7.3, 7.1, 6.8],
+                    data: [],
 
                     backgroundColor: COR_ROSA_BARRA,
                     borderRadius: { topLeft: 8, topRight: 8 },
@@ -304,23 +284,17 @@
         const formatarNota = (valor) =>
             `${valor.toFixed(1).replace('.', ',')}`;
 
-        new Chart(document.getElementById('chartAvaliacaoPaisGeral'), {
+        const chartAvaliacaoPaisGeral = new Chart(document.getElementById('chartAvaliacaoPaisGeral'), {
 
             type: 'bar',
 
             plugins: [pluginRotuloFimBarra(formatarNota)],
 
             data: {
-                labels: [
-                    'Estados Unidos',
-                    'Coreia do Sul',
-                    'Reino Unido',
-                    'França',
-                    'Brasil'
-                ],
+                labels: [],
 
                 datasets: [{
-                    data: [8.2, 8.0, 7.7, 7.5, 7.2],
+                    data: [],
 
                     backgroundColor: 'rgba(255, 107, 107, 0.16)',
                     borderColor: COR_ROSA_BARRA,
@@ -376,23 +350,17 @@
 
         const formatarQuantidade = (valor) => `${valor}`;
 
-        new Chart(document.getElementById('chartElementosGeral'), {
+        const chartElementosGeral = new Chart(document.getElementById('chartElementosGeral'), {
 
             type: 'bar',
 
             plugins: [pluginRotuloFimBarra(formatarQuantidade)],
 
             data: {
-                labels: [
-                    'Genialidade',
-                    'Destino',
-                    'Amizade',
-                    'Vingança',
-                    'Segredo'
-                ],
+                labels: [],
 
                 datasets: [{
-                    data: [76, 61, 58, 53, 48],
+                    data: [],
 
                     backgroundColor: 'rgba(255, 107, 107, 0.10)',
                     borderColor: COR_ROSA_BARRA,
@@ -412,21 +380,20 @@
                     legend: { display: false },
 
                     title: tituloGrafico(
-                        'Elementos narrativos mais frequentes nas sinopses'
+                        'Elementos narrativos presentes em mais gêneros'
                     ),
 
                     tooltip: {
                         callbacks: {
                             label: (ctx) =>
-                                ` ${ctx.parsed.x} aparições`
+                                ` Está no top 10 de ${ctx.parsed.x} gêneros`
                         }
                     }
                 },
 
                 scales: {
                     x: {
-                        min: 0,
-                        max: 100,
+                        beginAtZero: true,
                         grid: { color: COR_LINHA_GRID },
                         ticks: {
                             precision: 0,
@@ -436,7 +403,7 @@
 
                         title: {
                             display: true,
-                            text: 'Quantidade de aparições',
+                            text: 'Gêneros em que a palavra está no top 10',
                             color: '#FFFFFF',
                             font: { size: 14 }
                         }
@@ -452,6 +419,119 @@
                 }
             }
         });
+
+
+        // =================================================================
+        // INTEGRAÇÃO COM A API: GET /dashboards/roteirista/geral
+        // (views vw_rot_geral_*). Os gráficos acima nascem vazios e são preenchidos aqui.
+        // =================================================================
+
+        function preencherKpisGeral(kpis) {
+            // KPI 1: gênero com melhor média (compara com a média de todos os gêneros)
+            var genero = kpis.generoMelhorNota;
+
+            if (genero === null) {
+                setTexto('kpi-genero-titulo', 'Sem dados');
+                setTexto('kpi-genero-valor', '-');
+                setTexto('kpi-genero-detalhe', '');
+            } else {
+                setTexto('kpi-genero-titulo', traduzirGenero(genero.genero));
+                setTexto('kpi-genero-valor', formatarNumero(genero.nota_media));
+
+                if (genero.vantagem_pct !== null) {
+                    setTexto('kpi-genero-detalhe', comSinal(genero.vantagem_pct, 1) + '% acima da média (' + formatarNumero(genero.media_geral) + ')');
+                } else {
+                    setTexto('kpi-genero-detalhe', '');
+                }
+            }
+
+            // KPI 2: país com melhor média
+            var pais = kpis.paisMelhorNota;
+
+            if (pais === null) {
+                setTexto('kpi-pais-titulo', 'Sem dados');
+                setTexto('kpi-pais-valor', '-');
+                setTexto('kpi-pais-detalhe', '');
+            } else {
+                setTexto('kpi-pais-titulo', pais.pais);
+                setTexto('kpi-pais-valor', formatarNumero(pais.nota_media));
+
+                if (pais.vantagem_pct !== null) {
+                    setTexto('kpi-pais-detalhe', comSinal(pais.vantagem_pct, 1) + '% acima do 2º lugar (' + pais.segundo_pais + ')');
+                } else {
+                    setTexto('kpi-pais-detalhe', '');
+                }
+            }
+
+            // KPI 3: palavra que está no top 10 de mais gêneros (palavras em inglês, como estão no banco)
+            var palavra = kpis.palavraMaisRecorrente;
+
+            if (palavra === null) {
+                setTexto('kpi-palavra-titulo', 'Sem dados');
+                setTexto('kpi-palavra-valor', '-');
+                setTexto('kpi-palavra-detalhe', '');
+            } else {
+                setTexto('kpi-palavra-titulo', palavra.palavra);
+                setTexto('kpi-palavra-valor', palavra.qtd_generos);
+
+                if (palavra.segunda_palavra === null) {
+                    setTexto('kpi-palavra-detalhe', '');
+                } else if (palavra.diferenca_generos > 0) {
+                    setTexto('kpi-palavra-detalhe', comSinal(palavra.diferenca_generos) + ' gênero(s) a mais que o 2º lugar (' + palavra.segunda_palavra + ')');
+                } else {
+                    setTexto('kpi-palavra-detalhe', 'Empate com o 2º lugar (' + palavra.segunda_palavra + ')');
+                }
+            }
+
+            // KPI 4: gênero mais associado a outros gêneros
+            var associado = kpis.generoAssociado;
+
+            if (associado === null) {
+                setTexto('kpi-associado-titulo', 'Sem dados');
+                setTexto('kpi-associado-valor', '-');
+                setTexto('kpi-associado-detalhe', '');
+            } else {
+                setTexto('kpi-associado-titulo', traduzirGenero(associado.genero));
+                setTexto('kpi-associado-valor', associado.total_associacoes);
+
+                if (associado.vantagem_pct !== null) {
+                    setTexto('kpi-associado-detalhe', comSinal(associado.vantagem_pct, 1) + '% acima do 2º lugar (' + traduzirGenero(associado.segundo_genero) + ')');
+                } else {
+                    setTexto('kpi-associado-detalhe', '');
+                }
+            }
+        }
+
+        function preencherGraficosGeral(g) {
+            // a linha de média é calculada pelo pluginMedia a partir dos valores exibidos
+            atualizarGrafico(chartAvaliacaoGenero,
+                pegarGeneros(g.notaGenero),
+                pegarNumeros(g.notaGenero, 'nota_media', 1),
+                null);
+
+            atualizarGrafico(chartAvaliacaoPaisGeral,
+                pegarPaises(g.notaPais),
+                pegarNumeros(g.notaPais, 'nota_media', 1),
+                null);
+
+            atualizarGrafico(chartElementosGeral,
+                pegarTextos(g.palavras, 'palavra'),
+                pegarNumeros(g.palavras, 'qtd_generos', 1),
+                null);
+        }
+
+        buscarDados('/dashboards/roteirista/geral')
+            .then(function (dados) {
+                preencherKpisGeral(dados.kpis);
+                preencherGraficosGeral(dados.graficos);
+            })
+            .catch(function (erro) {
+                console.error('Erro ao carregar a dashboard geral do roteirista:', erro);
+                setTexto('kpi-genero-titulo', 'Erro ao carregar');
+                setTexto('kpi-pais-titulo', 'Erro ao carregar');
+                setTexto('kpi-palavra-titulo', 'Erro ao carregar');
+                setTexto('kpi-associado-titulo', 'Erro ao carregar');
+            });
 
     </script>
 
