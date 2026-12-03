@@ -577,3 +577,11 @@ body {
     font-weight: 500;
     color: #BDBDBD;
 }
+
+/* Garante que o canvas ocupe 100% do card e que o card não "estique" a grid */
+.charts .chart-card {
+  position: relative;
+  min-width: 0;
+  height: 340px;
+  overflow: hidden;
+}
