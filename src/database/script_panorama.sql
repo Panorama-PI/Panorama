@@ -803,6 +803,80 @@ INNER JOIN (
 GROUP BY a.genero, b.genero, tot.total_filmes;
 
 -- =====================================================================
+-- VIEWS DA DASHBOARD DE ROTEIRISTA (geral + específica) - ARQUIVO COMPLETO
+-- Só CREATE OR REPLACE VIEW: não apaga nem altera tabelas/dados. Pode rodar quantas vezes quiser,
+-- no schema filmes_db. Está na ordem certa de dependência (bases primeiro).
+-- Estes mesmos blocos devem substituir os de mesmo nome no script_panorama.sql.
+--
+-- O que muda em relação ao script:
+--  1) palavras: deixam de usar "sinopse LIKE '%palavra%'" (varredura de TEXT, era a query lenta)
+--     e passam a ler só genero_palavra (~10 linhas por gênero).
+--  2) país: o script apaga filme.pais (fica filme.id_pais), então as views passam a buscar o nome em pais.
+--  3) notas: o Apache POI grava score de 0 a 10 (divide por 10) e a tela é 0-10; as views de
+--     distribuição e de "positivas" usavam 0-100.
+--  4) as demais views vw_rot_* e as bases são recriadas iguais ao script, para o banco ficar completo.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- BASES
+-- ---------------------------------------------------------------------
+-- vw_base_filme: país vem da tabela pais (filme.pais não existe mais). Mesmas colunas de antes,
+-- então as views que dependem dela (inclusive as do produtor) continuam iguais.
+CREATE OR REPLACE VIEW vw_base_filme AS
+SELECT
+  t.*,
+  YEAR(t.data_lancamento)  AS ano,
+  MONTH(t.data_lancamento) AS mes
+FROM (
+  SELECT
+    f.id AS filme_id,
+    f.nome,
+    STR_TO_DATE(TRIM(f.data_lancamento), '%m/%d/%Y') AS data_lancamento,
+    f.score,
+    f.orcamento,
+    f.receita,
+    p.nome AS pais,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita - f.orcamento END AS lucro,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita / f.orcamento END AS roi
+  FROM filme f
+  LEFT JOIN pais p ON p.id = f.id_pais
+) t;
+
+-- Um registro por filme x gênero (sem duplicidades)
+CREATE OR REPLACE VIEW vw_base_filme_genero_unico AS
+SELECT DISTINCT
+  fg.id_filme AS filme_id,
+  TRIM(g.nome) AS genero
+FROM filme_genero fg
+INNER JOIN genero g ON g.id = fg.id_genero
+WHERE g.nome IS NOT NULL AND TRIM(g.nome) <> '';
+
+-- Filme + gênero - base da maioria das views específicas
+CREATE OR REPLACE VIEW vw_base_filme_genero AS
+SELECT b.*, g.genero
+FROM vw_base_filme b
+INNER JOIN vw_base_filme_genero_unico g ON g.filme_id = b.filme_id;
+
+-- Pares de gêneros que aparecem juntos no mesmo filme
+CREATE OR REPLACE VIEW vw_base_genero_associacao AS
+SELECT
+  a.genero,
+  b.genero AS genero_associado,
+  COUNT(*) AS qtd_filmes,
+  ROUND(100 * COUNT(*) / tot.total_filmes, 0) AS percentual
+FROM vw_base_filme_genero_unico a
+INNER JOIN vw_base_filme_genero_unico b
+        ON b.filme_id = a.filme_id AND b.genero <> a.genero
+INNER JOIN (
+  SELECT genero, COUNT(*) AS total_filmes
+  FROM vw_base_filme_genero_unico
+  GROUP BY genero
+) tot ON tot.genero = a.genero
+GROUP BY a.genero, b.genero, tot.total_filmes;
+
+-- =====================================================================
 -- ROTEIRISTA · GERAL
 -- =====================================================================
 
