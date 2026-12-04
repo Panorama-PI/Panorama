@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="../../css/dashboard.css">
     <link rel="stylesheet" href="../../css/publicacoes.css">
 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -158,6 +160,46 @@
 
             </form>
         </section>
+    </div>
+
+    <!-- Modal: Detalhes e Anotações da Publicação -->
+    <div id="modal-publicacao" class="modal-overlay" style="display: none;" onclick="fecharModalExterno(event)">
+        <div class="modal-conteudo modal-anotacoes-projeto" onclick="event.stopPropagation()">
+            <div class="modal-header-limpo">
+                <div>
+                    <h2 id="modal-titulo" class="modal-titulo-projeto">Título do Projeto</h2>
+                    <span class="modal-subtitulo-projeto">Publicação e Anotações</span>
+                </div>
+                <button type="button" class="btn-fechar-modal" onclick="fecharModal()"
+                    aria-label="Fechar janela">&times;</button>
+            </div>
+
+            <div class="modal-corpo-limpo">
+                <!-- Descrição da publicação -->
+                <div class="modal-bloco">
+                    <h3 class="modal-bloco-titulo">Descrição da publicação</h3>
+                    <p id="modal-descricao" class="modal-descricao-texto"></p>
+                    <p id="modal-premissa" style="display: none;"></p>
+                    <div id="modal-tags" style="display: none;"></div>
+                </div>
+
+                <!-- Anotações vinculadas ao projeto -->
+                <div class="modal-bloco">
+                    <div class="modal-bloco-topo">
+                        <h3 class="modal-bloco-titulo">Anotações vinculadas</h3>
+                        <span id="modal-total-anotacoes" class="modal-contador-anotacoes">0 anotações</span>
+                    </div>
+
+                    <div id="modal-lista-anotacoes" class="modal-lista-anotacoes">
+                        <!-- Preenchido dinamicamente com as anotações do projeto -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-rodape-limpo">
+                <button type="button" class="btn-fechar-secundario" onclick="fecharModal()">Fechar</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -317,38 +359,58 @@
 
                 colunaTitulo.textContent = publicacao.titulo || "";
 
-                // Botões de edição e exclusão
-                var divAcoes = document.createElement("div");
-                divAcoes.className = "publicacao-acoes-linha";
+                // Botões de abrir, editar e excluir
+                    var divAcoes = document.createElement("div");
+                    divAcoes.className = "publicacao-acoes-linha";
 
-                var botaoEditar = document.createElement("button");
+                    // Botão Abrir publicação
+                    var botaoAbrir = document.createElement("button");
 
-                botaoEditar.type = "button";
-                botaoEditar.className = "publicacao-btn-tabela";
-                botaoEditar.textContent = "Editar";
+                    botaoAbrir.type = "button";
+                    botaoAbrir.className = "publicacao-btn-tabela publicacao-btn-abrir";
+                    botaoAbrir.textContent = "Abrir publicação";
+                    botaoAbrir.innerHTML = '<i class="fa-solid fa-plus"></i> Abrir publicação';
 
-                botaoEditar.onclick = (function (id) {
-                    return function () {
-                        editarPublicacao(id);
-                    };
-                })(publicacao.id);
+                    botaoAbrir.onclick = (function (id) {
+                        return function () {
+                            abrirModalPublicacao(id);
+                        };
+                    })(publicacao.id);
 
-                var botaoExcluir = document.createElement("button");
+                    // Botão Editar
+                    var botaoEditar = document.createElement("button");
 
-                botaoExcluir.type = "button";
-                botaoExcluir.className = "publicacao-btn-tabela publicacao-btn-excluir";
-                botaoExcluir.textContent = "Excluir";
+                    botaoEditar.type = "button";
+                    botaoEditar.className = "publicacao-btn-tabela";
+                    botaoEditar.textContent = "Editar";
+                    botaoEditar.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar';
 
-                botaoExcluir.onclick = (function (id) {
-                    return function () {
-                        excluirPublicacao(id);
-                    };
-                })(publicacao.id);
+                    botaoEditar.onclick = (function (id) {
+                        return function () {
+                            editarPublicacao(id);
+                        };
+                    })(publicacao.id);
 
-                divAcoes.appendChild(botaoEditar);
-                divAcoes.appendChild(botaoExcluir);
+                    // Botão Excluir
+                    var botaoExcluir = document.createElement("button");
 
-                colunaAcoes.appendChild(divAcoes);
+                    botaoExcluir.type = "button";
+                    botaoExcluir.className = "publicacao-btn-tabela publicacao-btn-excluir";
+                    botaoExcluir.textContent = "Excluir";
+                    botaoExcluir.innerHTML = '<i class="fa-solid fa-trash"></i> Excluir';
+
+                    botaoExcluir.onclick = (function (id) {
+                        return function () {
+                            excluirPublicacao(id);
+                        };
+                    })(publicacao.id);
+
+                    // Adiciona os botões à tabela
+                    divAcoes.appendChild(botaoAbrir);
+                    divAcoes.appendChild(botaoEditar);
+                    divAcoes.appendChild(botaoExcluir);
+
+                    colunaAcoes.appendChild(divAcoes);
 
                 linha.appendChild(colunaProjeto);
                 linha.appendChild(colunaData);
@@ -666,6 +728,146 @@
                 });
         }
 
+        // Abre o modal com os detalhes da publicação
+            function abrirModalPublicacao(idPublicacao) {
+                var publicacao = null;
+
+                for (var i = 0; i < dashboardAtual.publicacoes.length; i++) {
+                    if (dashboardAtual.publicacoes[i].id == idPublicacao) {
+                        publicacao = dashboardAtual.publicacoes[i];
+                        break;
+                    }
+                }
+
+                if (!publicacao) {
+                    alert("Publicação não encontrada.");
+                    return;
+                }
+
+                var modal = document.getElementById("modal-publicacao");
+
+                document.getElementById("modal-titulo").textContent =
+                    publicacao.titulo || "Publicação";
+
+                document.getElementById("modal-descricao").textContent =
+                    publicacao.descricao || "Sem descrição disponível.";
+
+                document.getElementById("modal-total-anotacoes").textContent =
+                    "Carregando...";
+
+                document.getElementById("modal-lista-anotacoes").innerHTML =
+                    '<p class="anotacao-vazio">Carregando anotações...</p>';
+
+                modal.style.display = "flex";
+                document.body.classList.add("modal-aberto");
+
+                // Busca as anotações vinculadas à publicação
+                fetch("/publicacoes/" + idPublicacao + "/anotacoes")
+                    .then(function (resposta) {
+                        if (!resposta.ok) {
+                            throw new Error("Erro ao buscar anotações.");
+                        }
+
+                        return resposta.json();
+                    })
+                    .then(function (anotacoes) {
+                        renderizarAnotacoesModal(anotacoes);
+                    })
+                    .catch(function (erro) {
+                        console.error("Erro ao carregar anotações:", erro);
+
+                        document.getElementById("modal-total-anotacoes").textContent =
+                            "Não foi possível carregar";
+
+                        document.getElementById("modal-lista-anotacoes").textContent =
+                            "Não foi possível carregar as anotações.";
+                    });
+            }
+
+
+            // Exibe as anotações dentro do modal
+            function renderizarAnotacoesModal(anotacoes) {
+                var container = document.getElementById("modal-lista-anotacoes");
+                var contador = document.getElementById("modal-total-anotacoes");
+
+                container.innerHTML = "";
+
+                if (!Array.isArray(anotacoes)) {
+                    anotacoes = [];
+                }
+
+                contador.textContent =
+                    anotacoes.length +
+                    (anotacoes.length === 1 ? " anotação" : " anotações");
+
+                if (anotacoes.length === 0) {
+                    container.textContent = "Nenhuma anotação vinculada a esta publicação.";
+                    return;
+                }
+
+                for (var i = 0; i < anotacoes.length; i++) {
+                    var anotacao = anotacoes[i];
+
+                    var card = document.createElement("div");
+                    card.className = "card-anotacao-item";
+
+                    var topo = document.createElement("div");
+                    topo.className = "anotacao-item-topo";
+
+                    var titulo = document.createElement("h4");
+                    titulo.className = "anotacao-item-titulo";
+                    titulo.textContent = anotacao.titulo || "Anotação";
+
+                    var data = document.createElement("time");
+                    data.className = "anotacao-item-data";
+                    data.textContent = formatarDataAnotacao(anotacao.criado_em || anotacao.data);
+
+                    var conteudo = document.createElement("p");
+                    conteudo.className = "anotacao-item-conteudo";
+                    conteudo.textContent = anotacao.conteudo || "";
+
+                    topo.appendChild(titulo);
+                    topo.appendChild(data);
+
+                    card.appendChild(topo);
+                    card.appendChild(conteudo);
+
+                    container.appendChild(card);
+                }
+            }
+
+
+            // Formata a data da anotação
+            function formatarDataAnotacao(dataTexto) {
+                if (!dataTexto) {
+                    return "";
+                }
+
+                var data = new Date(String(dataTexto).replace(" ", "T"));
+
+                if (isNaN(data.getTime())) {
+                    return "";
+                }
+
+                return data.toLocaleDateString("pt-BR");
+            }
+
+
+            // Fecha o modal de detalhes da publicação
+            function fecharModal() {
+                var modal = document.getElementById("modal-publicacao");
+
+                modal.style.display = "none";
+                document.body.classList.remove("modal-aberto");
+            }
+
+
+            // Fecha o modal ao clicar no fundo
+            function fecharModalExterno(evento) {
+                if (evento.target.id === "modal-publicacao") {
+                    fecharModal();
+                }
+            }
 
         // ----- Eventos (registrados uma única vez) -----
 
@@ -682,10 +884,14 @@
             }
         });
 
-        // Fecha ao pressionar Escape
+        // Fecha os modais ao pressionar Escape
         document.addEventListener("keydown", function (evento) {
-            if (evento.key === "Escape" && formulario.classList.contains("aberto")) {
-                fecharFormulario();
+            if (evento.key === "Escape") {
+                if (formulario.classList.contains("aberto")) {
+                    fecharFormulario();
+                }
+
+                fecharModal();
             }
         });
 
