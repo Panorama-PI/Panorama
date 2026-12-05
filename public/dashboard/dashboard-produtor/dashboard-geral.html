@@ -74,7 +74,7 @@
             </div>
 
             <div class="card kpi-card">
-                <p>Gênero de Maior Risco (ROI &lt; 2,5x)</p>
+                <p>Gênero com Maior Chance de Prejuízo</p>
                 <h2 id="kpi-risco-titulo">Carregando...</h2>
                 <span class="valor-kpi">
                     <span id="kpi-risco-valor">&nbsp;</span> <small>dos filmes sem lucro</small>
@@ -707,17 +707,21 @@
             setTexto('kpi-roi-detalhe', comSinal(roi.diferenca, 1) + 'x acima da média geral da indústria (' + formatarNumero(roi.media_geral) + 'x)');
         }
 
-        // KPI 3: gênero de maior risco (a view só devolve se algum gênero tiver ROI < 2,5x)
+        // KPI 3: gênero com maior chance de prejuízo
         var risco = kpis.generoMaiorRisco;
 
         if (risco === null) {
-            setTexto('kpi-risco-titulo', 'Nenhum');
+            setTexto('kpi-risco-titulo', 'Sem dados');
             setTexto('kpi-risco-valor', '');
-            setTexto('kpi-risco-detalhe', 'Nenhum gênero com ROI abaixo de 2,5x');
+            setTexto('kpi-risco-detalhe', '');
         } else {
             setTexto('kpi-risco-titulo', traduzirGenero(risco.genero));
             setTexto('kpi-risco-valor', formatarNumero(risco.pct_sem_lucro) + '%');
-            setTexto('kpi-risco-detalhe', comSinal(risco.diferenca_pontos, 1) + ' p.p. vs. média global');
+                        setTexto('kpi-risco-detalhe', formatarNumero(risco.diferenca_pontos) + '% acima da média dos gêneros (' + formatarNumero(risco.media_pct_sem_lucro) + '%)');
+
+            // Estar acima da média aqui é ruim, então fica vermelho
+            document.getElementById('kpi-risco-valor').style.color = COR_BARRA_RUIM;
+            document.getElementById('kpi-risco-detalhe').style.color = COR_BARRA_RUIM;
         }
 
         // KPI 4: melhor mês para lançar

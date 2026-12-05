@@ -129,7 +129,8 @@ function produtorEspecifica(req, res, next) {
         dashboardsModel.produtorEspecificaLucroTotalGenero(genero),              // r[4]
         dashboardsModel.produtorEspecificaKpiPaisMaisLucrativo(genero),          // r[5]
         dashboardsModel.produtorEspecificaKpiAtorMaisAparicoes(genero),          // r[6]
-        dashboardsModel.produtorEspecificaKpiPeriodoPico(genero)                 // r[7]
+        dashboardsModel.produtorEspecificaKpiPeriodoPico(genero),                // r[7]
+        dashboardsModel.produtorEspecificaKpiTaxaSucesso(genero)                 // r[8]
     ])
         .then(function (r) {
             var atoresAparicoes = r[1];
@@ -138,7 +139,8 @@ function produtorEspecifica(req, res, next) {
             var kpis = {
                 paisMaisLucrativo: null,
                 atorMaisAparicoes: null,
-                periodoPico: null
+                periodoPico: null,
+                taxaSucesso: null
             };
 
             // KPI 1: país mais lucrativo (quanto % do lucro do gênero ele representa)
@@ -187,6 +189,15 @@ function produtorEspecifica(req, res, next) {
                     periodo: r[7][0].periodo,
                     lucro_medio_periodo: Number(r[7][0].lucro_medio_periodo),
                     vantagem_pct: vantagem
+                };
+            }
+
+            // KPI 4: taxa de sucesso do gênero (compara com a média dos gêneros)
+            if (r[8].length > 0) {
+                kpis.taxaSucesso = {
+                    pct_com_lucro: Number(r[8][0].pct_com_lucro),
+                    diferenca_pontos: Number(r[8][0].diferenca_pp),
+                    qtd_filmes: Number(r[8][0].qtd_filmes)
                 };
             }
 
