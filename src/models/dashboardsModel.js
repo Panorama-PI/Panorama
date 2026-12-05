@@ -75,7 +75,7 @@ function produtorGeralKpiGeneroMaiorRoi() {
 
 function produtorGeralKpiGeneroMaiorRisco() {
     var instrucaoSql = `
-        SELECT genero, roi, pct_sem_lucro
+        SELECT genero, pct_sem_lucro, qtd_filmes
         FROM vw_prod_geral_kpi_genero_maior_risco
     `;
     return database.executar(instrucaoSql);
@@ -172,6 +172,15 @@ function produtorEspecificaKpiPeriodoPico(genero) {
     var instrucaoSql = `
         SELECT mes_inicio, mes_fim, periodo, lucro_medio_periodo
         FROM vw_prod_esp_kpi_periodo_pico
+        WHERE genero = ?
+    `;
+    return database.executar(instrucaoSql, [genero]);
+}
+
+function produtorEspecificaKpiTaxaSucesso(genero) {
+    var instrucaoSql = `
+        SELECT pct_com_lucro, diferenca_pp, qtd_filmes
+        FROM vw_prod_esp_kpi_taxa_sucesso
         WHERE genero = ?
     `;
     return database.executar(instrucaoSql, [genero]);
@@ -334,6 +343,7 @@ module.exports = {
     produtorEspecificaKpiPaisMaisLucrativo,
     produtorEspecificaKpiAtorMaisAparicoes,
     produtorEspecificaKpiPeriodoPico,
+    produtorEspecificaKpiTaxaSucesso,
 
     roteiristaEspecificaNotaPais,
     roteiristaEspecificaGenerosAssociados,
