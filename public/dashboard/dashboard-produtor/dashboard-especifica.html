@@ -80,6 +80,14 @@
                 <span class="comparacao-kpi" id="kpi-periodo-detalhe">&nbsp;</span>
             </div>
 
+             <div class="card kpi-card">
+                <p>Taxa de Sucesso do Gênero</p>
+                <h2 id="kpi-taxa-titulo">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="kpi-taxa-valor">&nbsp;</span> <small>dos filmes deram lucro</small>
+                </span>
+                <span class="comparacao-kpi" id="kpi-taxa-detalhe">&nbsp;</span>
+            </div>
         </section>
 
         <section class="charts">
@@ -890,6 +898,30 @@
                     setTexto('kpi-periodo-detalhe', '');
                 }
             }
+
+            // KPI 4: taxa de sucesso do gênero
+            var taxa = kpis.taxaSucesso;
+            var valorTaxa = document.getElementById('kpi-taxa-valor');
+            var detalheTaxa = document.getElementById('kpi-taxa-detalhe');
+
+            // Volta para a cor do CSS antes de preencher (o gênero anterior pode ter ficado vermelho)
+            valorTaxa.style.color = '';
+            detalheTaxa.style.color = '';
+
+            if (taxa === null) {
+                setTexto('kpi-taxa-titulo', 'Sem dados');
+                setTexto('kpi-taxa-valor', '');
+                setTexto('kpi-taxa-detalhe', '');
+            } else {
+                setTexto('kpi-taxa-titulo', nomeGeneroSelecionado());
+                setTexto('kpi-taxa-valor', formatarNumero(taxa.pct_com_lucro) + '%');
+                setTexto('kpi-taxa-detalhe', comSinal(taxa.diferenca_pontos, 1) + '% vs. a média dos gêneros');
+
+                if (taxa.diferenca_pontos < 0) {
+                    valorTaxa.style.color = COR_BARRA_RUIM;
+                    detalheTaxa.style.color = COR_BARRA_RUIM;
+                }
+            }
         }
 
     // Os valores chegam em dólar: país em bilhões, atores e período em milhões.
@@ -948,6 +980,7 @@
                 setTexto('kpi-pais-titulo', 'Erro ao carregar');
                 setTexto('kpi-ator-titulo', 'Erro ao carregar');
                 setTexto('kpi-periodo-titulo', 'Erro ao carregar');
+                setTexto('kpi-taxa-titulo', 'Erro ao carregar');
                 selectGenero.disabled = false;
             });
     }
