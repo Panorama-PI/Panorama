@@ -1340,3 +1340,19 @@ CREATE TABLE IF NOT EXISTS projeto_genero (
         FOREIGN KEY (genero_id) REFERENCES genero(id)
         ON DELETE CASCADE
 );
+
+CREATE OR REPLACE VIEW vw_prod_esp_kpi_taxa_sucesso AS
+SELECT
+  genero,
+  pct_com_lucro,
+  ROUND(pct_com_lucro - media_geral, 1) AS diferenca_pp,
+  qtd_filmes
+FROM vw_prod_geral_grafico_pct_lucro_genero;
+select * from vw_prod_esp_kpi_taxa_sucesso;
+
+CREATE OR REPLACE VIEW vw_prod_geral_kpi_genero_maior_risco AS
+SELECT genero, pct_sem_lucro, qtd_filmes
+FROM vw_prod_geral_grafico_pct_lucro_genero
+WHERE qtd_filmes >= 30
+ORDER BY pct_sem_lucro DESC
+LIMIT 1;
