@@ -80,7 +80,7 @@ function buscarFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.buscarFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor
         )
             .then((resultado) => {
@@ -125,8 +125,8 @@ function listarPublicacoesDisponiveis(req, res, next) {
 function cadastrarFeedback(req, res, next) {
     try {
         var idProdutor = obterIdProdutor(req);
-        var idPublicacao = req.body.idPublicacao;
-        var texto = validarTexto(req.body.texto);
+        var idPublicacao = req.body && req.body.idPublicacao;
+        var texto = validarTexto(req.body && req.body.texto);
 
         if (!idValido(idPublicacao)) {
             throw new BadRequestError(
@@ -136,13 +136,13 @@ function cadastrarFeedback(req, res, next) {
 
         feedbackProdutorModel.cadastrarFeedback(
             idProdutor,
-            idPublicacao,
+            Number(idPublicacao),
             texto
         )
             .then((resultado) => {
                 if (resultado.affectedRows === 0) {
                     throw new ConflictError(
-                        "Não foi possível cadastrar o feedback. A publicação pode estar indisponível ou já ter sido avaliada."
+                        "Não foi possível cadastrar o feedback. Verifique se a publicação possui uma avaliação acima de 3 estrelas e se ainda não existe um feedback cadastrado."
                     );
                 }
 
@@ -163,7 +163,7 @@ function editarFeedback(req, res, next) {
     try {
         var idProdutor = obterIdProdutor(req);
         var idFeedback = req.params.id;
-        var texto = validarTexto(req.body.texto);
+        var texto = validarTexto(req.body && req.body.texto);
 
         if (!idValido(idFeedback)) {
             throw new BadRequestError(
@@ -172,7 +172,7 @@ function editarFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.editarFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor,
             texto
         )
@@ -207,7 +207,7 @@ function excluirFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.excluirFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor
         )
             .then((resultado) => {
