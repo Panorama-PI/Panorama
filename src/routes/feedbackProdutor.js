@@ -5,12 +5,12 @@ var router = express.Router();
 
 var feedbackProdutorController = require("../controllers/feedbackProdutorController");
 
-router.get("/:idProdutor", function (req, res, next) {
-    feedbackProdutorController.listarFeedbacks(req, res, next);
-});
-
 router.get("/:idProdutor/publicacoes-disponiveis", function (req, res, next) {
     feedbackProdutorController.listarPublicacoesDisponiveis(req, res, next);
+});
+
+router.get("/:idProdutor", function (req, res, next) {
+    feedbackProdutorController.listarFeedbacks(req, res, next);
 });
 
 router.get("/:idProdutor/:id", function (req, res, next) {

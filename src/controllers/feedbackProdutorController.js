@@ -80,7 +80,7 @@ function buscarFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.buscarFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor
         )
             .then((resultado) => {
@@ -136,13 +136,13 @@ function cadastrarFeedback(req, res, next) {
 
         feedbackProdutorModel.cadastrarFeedback(
             idProdutor,
-            idPublicacao,
+            Number(idPublicacao),
             texto
         )
             .then((resultado) => {
                 if (resultado.affectedRows === 0) {
                     throw new ConflictError(
-                        "Não foi possível cadastrar o feedback. A publicação pode estar indisponível ou já ter sido avaliada."
+                        "Não foi possível cadastrar o feedback. Verifique se a publicação possui uma avaliação acima de 3 estrelas e se ainda não existe um feedback cadastrado."
                     );
                 }
 
@@ -172,7 +172,7 @@ function editarFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.editarFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor,
             texto
         )
@@ -207,7 +207,7 @@ function excluirFeedback(req, res, next) {
         }
 
         feedbackProdutorModel.excluirFeedback(
-            idFeedback,
+            Number(idFeedback),
             idProdutor
         )
             .then((resultado) => {
