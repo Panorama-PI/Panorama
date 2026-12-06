@@ -1,3 +1,4 @@
+
 var database = require("../database/config");
 
 function listarFeedbacks(idProdutor) {
@@ -5,25 +6,35 @@ function listarFeedbacks(idProdutor) {
 
     let sql = `
         SELECT
-            f.id,
-            f.texto,
-            f.status,
-            f.publicacao_id AS idPublicacao,
+            a.id AS idAvaliacao,
+            a.texto AS nota,
+            a.criado_em AS dataAvaliacao,
+            p.id AS idPublicacao,
             p.titulo,
-            u.nome AS roteirista
-        FROM feedback AS f
+            roteirista.nome AS roteirista,
+            f.id AS idFeedback,
+            f.texto AS textoFeedback,
+            f.status,
+            f.criado_em AS dataFeedback
+        FROM avaliacao AS a
         INNER JOIN publicacao AS p
-            ON f.publicacao_id = p.id
-        INNER JOIN usuario AS u
-            ON p.usuario_id = u.id
+            ON a.publicacao_id = p.id
+        INNER JOIN usuario AS roteirista
+            ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
-            ON f.autor_id = produtor.id
-        WHERE f.autor_id = ${idProdutor}
-          AND u.id_empresa = produtor.id_empresa
-        ORDER BY f.id DESC;
+            ON a.autor_id = produtor.id
+        LEFT JOIN feedback AS f
+            ON f.publicacao_id = p.id
+            AND f.autor_id = produtor.id
+        WHERE a.autor_id = ?
+          AND a.texto > 3
+          AND produtor.perfil_id = 1
+          AND roteirista.perfil_id = 2
+          AND roteirista.id_empresa = produtor.id_empresa
+        ORDER BY a.criado_em DESC;
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [idProdutor]);
 }
 
 function buscarFeedback(idFeedback, idProdutor) {
@@ -35,21 +46,28 @@ function buscarFeedback(idFeedback, idProdutor) {
             f.texto,
             f.status,
             f.publicacao_id AS idPublicacao,
+            a.texto AS nota,
             p.titulo,
-            u.nome AS roteirista
+            roteirista.nome AS roteirista
         FROM feedback AS f
         INNER JOIN publicacao AS p
             ON f.publicacao_id = p.id
-        INNER JOIN usuario AS u
-            ON p.usuario_id = u.id
+        INNER JOIN avaliacao AS a
+            ON a.publicacao_id = p.id
+            AND a.autor_id = f.autor_id
+        INNER JOIN usuario AS roteirista
+            ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
             ON f.autor_id = produtor.id
-        WHERE f.id = ${idFeedback}
-          AND f.autor_id = ${idProdutor}
-          AND u.id_empresa = produtor.id_empresa;
+        WHERE f.id = ?
+          AND f.autor_id = ?
+          AND a.texto > 3
+          AND produtor.perfil_id = 1
+          AND roteirista.perfil_id = 2
+          AND roteirista.id_empresa = produtor.id_empresa;
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [idFeedback, idProdutor]);
 }
 
 function listarPublicacoesDisponiveis(idProdutor) {
@@ -57,26 +75,31 @@ function listarPublicacoesDisponiveis(idProdutor) {
 
     let sql = `
         SELECT
-            p.id,
+            a.id AS idAvaliacao,
+            a.texto AS nota,
+            p.id AS idPublicacao,
             p.titulo,
-            u.nome AS roteirista
-        FROM publicacao AS p
-        INNER JOIN usuario AS u
-            ON p.usuario_id = u.id
+            roteirista.nome AS roteirista
+        FROM avaliacao AS a
+        INNER JOIN publicacao AS p
+            ON a.publicacao_id = p.id
+        INNER JOIN usuario AS roteirista
+            ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
-            ON produtor.id = ${idProdutor}
-        WHERE u.id_empresa = produtor.id_empresa
-          AND u.perfil_id = 2
-          AND NOT EXISTS (
-              SELECT 1
-              FROM feedback AS f
-              WHERE f.publicacao_id = p.id
-                AND f.autor_id = produtor.id
-          )
+            ON a.autor_id = produtor.id
+        LEFT JOIN feedback AS f
+            ON f.publicacao_id = p.id
+            AND f.autor_id = produtor.id
+        WHERE a.autor_id = ?
+          AND a.texto > 3
+          AND f.id IS NULL
+          AND produtor.perfil_id = 1
+          AND roteirista.perfil_id = 2
+          AND roteirista.id_empresa = produtor.id_empresa
         ORDER BY p.titulo;
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [idProdutor]);
 }
 
 function cadastrarFeedback(idProdutor, idPublicacao, texto) {
@@ -90,19 +113,23 @@ function cadastrarFeedback(idProdutor, idPublicacao, texto) {
             autor_id
         )
         SELECT
-            '${texto}',
+            ?,
             CASE
                 WHEN roteirista.notificacao = 1 THEN 2
                 ELSE 1
             END,
             p.id,
             produtor.id
-        FROM publicacao AS p
+        FROM avaliacao AS a
+        INNER JOIN publicacao AS p
+            ON a.publicacao_id = p.id
         INNER JOIN usuario AS roteirista
             ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
-            ON produtor.id = ${idProdutor}
-        WHERE p.id = ${idPublicacao}
+            ON a.autor_id = produtor.id
+        WHERE produtor.id = ?
+          AND p.id = ?
+          AND a.texto > 3
           AND produtor.perfil_id = 1
           AND roteirista.perfil_id = 2
           AND roteirista.id_empresa = produtor.id_empresa
@@ -114,7 +141,7 @@ function cadastrarFeedback(idProdutor, idPublicacao, texto) {
           );
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [texto, idProdutor, idPublicacao]);
 }
 
 function editarFeedback(idFeedback, idProdutor, texto) {
@@ -124,23 +151,28 @@ function editarFeedback(idFeedback, idProdutor, texto) {
         UPDATE feedback AS f
         INNER JOIN publicacao AS p
             ON f.publicacao_id = p.id
+        INNER JOIN avaliacao AS a
+            ON a.publicacao_id = p.id
+            AND a.autor_id = f.autor_id
         INNER JOIN usuario AS roteirista
             ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
             ON f.autor_id = produtor.id
         SET
-            f.texto = '${texto}',
+            f.texto = ?,
             f.status = CASE
                 WHEN roteirista.notificacao = 1 THEN 3
                 ELSE 1
             END
-        WHERE f.id = ${idFeedback}
-          AND f.autor_id = ${idProdutor}
+        WHERE f.id = ?
+          AND f.autor_id = ?
+          AND a.texto > 3
           AND produtor.perfil_id = 1
+          AND roteirista.perfil_id = 2
           AND roteirista.id_empresa = produtor.id_empresa;
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [texto, idFeedback, idProdutor]);
 }
 
 function excluirFeedback(idFeedback, idProdutor) {
@@ -151,17 +183,22 @@ function excluirFeedback(idFeedback, idProdutor) {
         FROM feedback AS f
         INNER JOIN publicacao AS p
             ON f.publicacao_id = p.id
+        INNER JOIN avaliacao AS a
+            ON a.publicacao_id = p.id
+            AND a.autor_id = f.autor_id
         INNER JOIN usuario AS roteirista
             ON p.usuario_id = roteirista.id
         INNER JOIN usuario AS produtor
             ON f.autor_id = produtor.id
-        WHERE f.id = ${idFeedback}
-          AND f.autor_id = ${idProdutor}
+        WHERE f.id = ?
+          AND f.autor_id = ?
+          AND a.texto > 3
           AND produtor.perfil_id = 1
+          AND roteirista.perfil_id = 2
           AND roteirista.id_empresa = produtor.id_empresa;
     `;
 
-    return database.executar(sql);
+    return database.executar(sql, [idFeedback, idProdutor]);
 }
 
 module.exports = {
