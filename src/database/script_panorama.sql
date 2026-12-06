@@ -727,44 +727,296 @@ SELECT b.*, fa.ator
 FROM vw_base_filme_genero b
 INNER JOIN vw_base_filme_ator_unico fa ON fa.filme_id = b.filme_id;
  
--- DASHBOARD GERAL ROTEIRISTA -- DASHBOARD GERAL ROTEIRISTA -- DASHBOARD GERAL ROTEIRISTA -- DASHBOARD GERAL ROTEIRISTA
 
+-- =====================================================================
+-- VIEWS DA DASHBOARD DE ROTEIRISTA (geral + específica) - ARQUIVO COMPLETO
+-- Só CREATE OR REPLACE VIEW: não apaga nem altera tabelas/dados. Pode rodar quantas vezes quiser,
+-- no schema filmes_db. Está na ordem certa de dependência (bases primeiro).
+-- Estes mesmos blocos devem substituir os de mesmo nome no script_panorama.sql.
+--
+-- O que muda em relação ao script:
+--  1) palavras: deixam de usar "sinopse LIKE '%palavra%'" (varredura de TEXT, era a query lenta)
+--     e passam a ler só genero_palavra (~10 linhas por gênero).
+--  2) país: o script apaga filme.pais (fica filme.id_pais), então as views passam a buscar o nome em pais.
+--  3) notas: o Apache POI grava score de 0 a 10 (divide por 10) e a tela é 0-10; as views de
+--     distribuição e de "positivas" usavam 0-100.
+--  4) as demais views vw_rot_* e as bases são recriadas iguais ao script, para o banco ficar completo.
+-- =====================================================================
 
--- VIEW DE PALAVRAS genero_palavra x sinopses
--- Fica no topo porque a view geral de palavras le daqui
--- ocorrencias = quantidade de sinopses do genero que contem a palavra
--- Top 5 -> WHERE genero = ? AND ranking <= 5, eh meio q isso aqui
+-- ---------------------------------------------------------------------
+-- BASES
+-- ---------------------------------------------------------------------
+-- vw_base_filme: país vem da tabela pais (filme.pais não existe mais). Mesmas colunas de antes,
+-- então as views que dependem dela (inclusive as do produtor) continuam iguais.
+CREATE OR REPLACE VIEW vw_base_filme AS
+SELECT
+  t.*,
+  YEAR(t.data_lancamento)  AS ano,
+  MONTH(t.data_lancamento) AS mes
+FROM (
+  SELECT
+    f.id AS filme_id,
+    f.nome,
+    STR_TO_DATE(TRIM(f.data_lancamento), '%m/%d/%Y') AS data_lancamento,
+    f.score,
+    f.orcamento,
+    f.receita,
+    p.nome AS pais,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita - f.orcamento END AS lucro,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita / f.orcamento END AS roi
+  FROM filme f
+  LEFT JOIN pais p ON p.id = f.id_pais
+) t;
+
+-- Um registro por filme x gênero (sem duplicidades)
+CREATE OR REPLACE VIEW vw_base_filme_genero_unico AS
+SELECT DISTINCT
+  fg.id_filme AS filme_id,
+  TRIM(g.nome) AS genero
+FROM filme_genero fg
+INNER JOIN genero g ON g.id = fg.id_genero
+WHERE g.nome IS NOT NULL AND TRIM(g.nome) <> '';
+
+-- Filme + gênero - base da maioria das views específicas
+CREATE OR REPLACE VIEW vw_base_filme_genero AS
+SELECT b.*, g.genero
+FROM vw_base_filme b
+INNER JOIN vw_base_filme_genero_unico g ON g.filme_id = b.filme_id;
+
+-- Pares de gêneros que aparecem juntos no mesmo filme
+CREATE OR REPLACE VIEW vw_base_genero_associacao AS
+SELECT
+  a.genero,
+  b.genero AS genero_associado,
+  COUNT(*) AS qtd_filmes,
+  ROUND(100 * COUNT(*) / tot.total_filmes, 0) AS percentual
+FROM vw_base_filme_genero_unico a
+INNER JOIN vw_base_filme_genero_unico b
+        ON b.filme_id = a.filme_id AND b.genero <> a.genero
+INNER JOIN (
+  SELECT genero, COUNT(*) AS total_filmes
+  FROM vw_base_filme_genero_unico
+  GROUP BY genero
+) tot ON tot.genero = a.genero
+GROUP BY a.genero, b.genero, tot.total_filmes;
+
+-- =====================================================================
+-- VIEWS DA DASHBOARD DE ROTEIRISTA (geral + específica) - ARQUIVO COMPLETO
+-- Só CREATE OR REPLACE VIEW: não apaga nem altera tabelas/dados. Pode rodar quantas vezes quiser,
+-- no schema filmes_db. Está na ordem certa de dependência (bases primeiro).
+-- Estes mesmos blocos devem substituir os de mesmo nome no script_panorama.sql.
+--
+-- O que muda em relação ao script:
+--  1) palavras: deixam de usar "sinopse LIKE '%palavra%'" (varredura de TEXT, era a query lenta)
+--     e passam a ler só genero_palavra (~10 linhas por gênero).
+--  2) país: o script apaga filme.pais (fica filme.id_pais), então as views passam a buscar o nome em pais.
+--  3) notas: o Apache POI grava score de 0 a 10 (divide por 10) e a tela é 0-10; as views de
+--     distribuição e de "positivas" usavam 0-100.
+--  4) as demais views vw_rot_* e as bases são recriadas iguais ao script, para o banco ficar completo.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- BASES
+-- ---------------------------------------------------------------------
+-- vw_base_filme: país vem da tabela pais (filme.pais não existe mais). Mesmas colunas de antes,
+-- então as views que dependem dela (inclusive as do produtor) continuam iguais.
+CREATE OR REPLACE VIEW vw_base_filme AS
+SELECT
+  t.*,
+  YEAR(t.data_lancamento)  AS ano,
+  MONTH(t.data_lancamento) AS mes
+FROM (
+  SELECT
+    f.id AS filme_id,
+    f.nome,
+    STR_TO_DATE(TRIM(f.data_lancamento), '%m/%d/%Y') AS data_lancamento,
+    f.score,
+    f.orcamento,
+    f.receita,
+    p.nome AS pais,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita - f.orcamento END AS lucro,
+    CASE WHEN f.orcamento > 0 AND f.receita > 0
+         THEN f.receita / f.orcamento END AS roi
+  FROM filme f
+  LEFT JOIN pais p ON p.id = f.id_pais
+) t;
+
+-- Um registro por filme x gênero (sem duplicidades)
+CREATE OR REPLACE VIEW vw_base_filme_genero_unico AS
+SELECT DISTINCT
+  fg.id_filme AS filme_id,
+  TRIM(g.nome) AS genero
+FROM filme_genero fg
+INNER JOIN genero g ON g.id = fg.id_genero
+WHERE g.nome IS NOT NULL AND TRIM(g.nome) <> '';
+
+-- Filme + gênero - base da maioria das views específicas
+CREATE OR REPLACE VIEW vw_base_filme_genero AS
+SELECT b.*, g.genero
+FROM vw_base_filme b
+INNER JOIN vw_base_filme_genero_unico g ON g.filme_id = b.filme_id;
+
+-- Pares de gêneros que aparecem juntos no mesmo filme
+CREATE OR REPLACE VIEW vw_base_genero_associacao AS
+SELECT
+  a.genero,
+  b.genero AS genero_associado,
+  COUNT(*) AS qtd_filmes,
+  ROUND(100 * COUNT(*) / tot.total_filmes, 0) AS percentual
+FROM vw_base_filme_genero_unico a
+INNER JOIN vw_base_filme_genero_unico b
+        ON b.filme_id = a.filme_id AND b.genero <> a.genero
+INNER JOIN (
+  SELECT genero, COUNT(*) AS total_filmes
+  FROM vw_base_filme_genero_unico
+  GROUP BY genero
+) tot ON tot.genero = a.genero
+GROUP BY a.genero, b.genero, tot.total_filmes;
+
+-- =====================================================================
+-- ROTEIRISTA · GERAL
+-- =====================================================================
+
+-- Gráfico: Avaliação média x gênero
+CREATE OR REPLACE VIEW vw_rot_geral_grafico_nota_genero AS
+SELECT  genero, ROUND(AVG(score), 1) AS nota_media, COUNT(*) AS qtd_filmes,
+        ROUND(AVG(AVG(score)) OVER (), 1) AS media_geral,
+        ROW_NUMBER() OVER (ORDER BY AVG(score) DESC, genero) AS ranking
+FROM vw_base_filme_genero
+WHERE score IS NOT NULL
+GROUP BY genero;
+
+-- KPI: gênero com melhor média de avaliações
+CREATE OR REPLACE VIEW vw_rot_geral_kpi_genero_melhor_nota AS
+SELECT genero, nota_media
+FROM vw_rot_geral_grafico_nota_genero
+WHERE ranking = 1;
+
+-- KPI: gênero mais associado a outros gêneros
+CREATE OR REPLACE VIEW vw_rot_geral_kpi_genero_associado AS
+SELECT genero, SUM(qtd_filmes) AS total_associacoes
+FROM vw_base_genero_associacao
+GROUP BY genero
+ORDER BY total_associacoes DESC, genero
+LIMIT 1;
+
+-- =====================================================================
+-- ROTEIRISTA · ESPECÍFICA (no model: WHERE genero = ?)
+-- =====================================================================
+
+-- Gráfico: avaliação média x país de origem
+-- media_top5 = média dos 5 países exibidos | media_genero = média dos países do gênero (amostra mínima 3)
+CREATE OR REPLACE VIEW vw_rot_esp_grafico_nota_pais AS
+WITH por_pais AS (
+  SELECT
+    genero,
+    pais,
+    ROUND(AVG(score), 1) AS nota_media,
+    COUNT(*)             AS qtd_filmes,
+    ROW_NUMBER() OVER (PARTITION BY genero ORDER BY AVG(score) DESC, pais) AS ranking
+  FROM vw_base_filme_genero
+  WHERE score IS NOT NULL AND pais IS NOT NULL
+  GROUP BY genero, pais
+  HAVING COUNT(*) >= 3
+)
+SELECT
+  genero,
+  pais,
+  nota_media,
+  qtd_filmes,
+  ROUND(AVG(nota_media) OVER (PARTITION BY genero), 1) AS media_genero,
+  ranking,
+  ROUND(AVG(CASE WHEN ranking <= 5 THEN nota_media END)
+        OVER (PARTITION BY genero), 1) AS media_top5
+FROM por_pais;
+
+-- Gráfico: proporção de gêneros associados (%)
+CREATE OR REPLACE VIEW vw_rot_esp_grafico_generos_associados AS
+SELECT
+  genero,
+  genero_associado,
+  qtd_filmes,
+  percentual,
+  ROW_NUMBER() OVER (PARTITION BY genero ORDER BY percentual DESC, genero_associado) AS ranking
+FROM vw_base_genero_associacao;
+
+-- KPI: país com melhor média de avaliações
+CREATE OR REPLACE VIEW vw_rot_esp_kpi_pais_melhor_nota AS
+SELECT genero, pais, nota_media
+FROM vw_rot_esp_grafico_nota_pais
+WHERE ranking = 1;
+
+-- KPI: gênero mais associado
+CREATE OR REPLACE VIEW vw_rot_esp_kpi_genero_associado AS
+SELECT genero, genero_associado, percentual
+FROM vw_rot_esp_grafico_generos_associados
+WHERE ranking = 1;
+
+-- =====================================================================
+-- ROTEIRISTA · PALAVRAS, PAÍS (geral) E NOTAS (alteradas)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- PALAVRAS (específica): usa SÓ genero_palavra.
+--  ranking     = posição da palavra no gênero. O Apache POI grava da mais para a menos frequente,
+--                então o menor id do gênero é a palavra mais frequente.
+--  qtd_generos = em quantos gêneros a palavra está no top 10.
+-- Top 5 -> WHERE genero = ? AND ranking <= 5
+-- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_rot_esp_grafico_palavras AS
 SELECT
   g.nome  AS genero,
   gp.nome AS palavra,
-  COUNT(*) AS ocorrencias,
-  ROW_NUMBER() OVER (PARTITION BY g.nome ORDER BY COUNT(*) DESC, gp.nome) AS ranking
+  t.qtd_generos,
+  ROW_NUMBER() OVER (PARTITION BY g.nome ORDER BY gp.id) AS ranking
 FROM genero_palavra gp
 INNER JOIN genero g ON g.id = gp.id_genero
-INNER JOIN vw_base_filme_genero_unico u ON u.genero = g.nome
-INNER JOIN filme f ON f.id = u.filme_id
-WHERE f.sinopse LIKE CONCAT('%', gp.nome, '%')
-GROUP BY g.nome, gp.nome;
- 
--- Gráfico: Avaliação média x genero
-CREATE OR REPLACE VIEW vw_rot_geral_grafico_nota_genero AS
-SELECT  genero, ROUND(AVG(score), 1) AS nota_media, COUNT(*) AS qtd_filmes,
-		ROUND(AVG(AVG(score)) OVER (), 1) AS media_geral,
-		ROW_NUMBER() OVER (ORDER BY AVG(score) DESC, genero) AS ranking
-FROM vw_base_filme_genero
-WHERE score IS NOT NULL -- sem nullll
-GROUP BY genero;
- 
--- Gráfico: Avaliação média x país de origem (top 5 eh WHERE ranking <= 5)
--- media_top5  = média dos 5 países exibidos (eh a linha do gráfico
--- media_geral = média de todos os países com amostra mínima
+INNER JOIN (
+  SELECT nome, COUNT(DISTINCT id_genero) AS qtd_generos
+  FROM genero_palavra
+  GROUP BY nome
+) t ON t.nome = gp.nome;
+
+-- KPI: palavra mais recorrente do gênero (1ª do top 10)
+CREATE OR REPLACE VIEW vw_rot_esp_kpi_palavra_recorrente AS
+SELECT genero, palavra, qtd_generos
+FROM vw_rot_esp_grafico_palavras
+WHERE ranking = 1;
+
+-- ---------------------------------------------------------------------
+-- PALAVRAS (geral): palavras que estão no top 10 de mais gêneros. Empate: ordem alfabética.
+-- Top 5 -> WHERE ranking <= 5
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE VIEW vw_rot_geral_grafico_palavras AS
+SELECT
+  palavra,
+  qtd_generos,
+  ROW_NUMBER() OVER (ORDER BY qtd_generos DESC, palavra) AS ranking
+FROM (
+  SELECT nome AS palavra, COUNT(DISTINCT id_genero) AS qtd_generos
+  FROM genero_palavra
+  GROUP BY nome
+) t;
+
+-- KPI: palavra que está no top 10 de mais gêneros
+CREATE OR REPLACE VIEW vw_rot_geral_kpi_palavra_recorrente AS
+SELECT palavra, qtd_generos
+FROM vw_rot_geral_grafico_palavras
+WHERE ranking = 1;
+
+-- ---------------------------------------------------------------------
+-- PAÍS (geral): nome do país vem de pais
+-- (as colunas são as mesmas: o KPI vw_rot_geral_kpi_pais_melhor_nota continua valendo)
+-- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_rot_geral_grafico_nota_pais AS
 WITH por_pais AS (
   SELECT
-    p.nome AS pais,                 -- CORRIGIDO: o país agora vem da tabela pais
+    p.nome               AS pais,
     ROUND(AVG(f.score), 1) AS nota_media,
-    COUNT(*)               AS qtd_filmes,
+    COUNT(*)             AS qtd_filmes,
     ROW_NUMBER() OVER (ORDER BY AVG(f.score) DESC, p.nome) AS ranking
   FROM filme f
   INNER JOIN pais p ON p.id = f.id_pais
@@ -781,101 +1033,18 @@ SELECT
   ROUND(AVG(CASE WHEN ranking <= 5 THEN nota_media END) OVER (), 1) AS media_top5
 FROM por_pais;
 
--- Gráfico: Palavras mais frequentes nas sinopses (top 6 eh WHERE ranking <= 6)
--- Soma as palavras de todos os gêneros, pega de vw_rot_esp_grafico_palavras
-CREATE OR REPLACE VIEW vw_rot_geral_grafico_palavras AS
-WITH por_palavra AS (
-  SELECT
-    palavra,
-    SUM(ocorrencias) AS ocorrencias,
-    ROW_NUMBER() OVER (ORDER BY SUM(ocorrencias) DESC, palavra) AS ranking
-  FROM vw_rot_esp_grafico_palavras
-  GROUP BY palavra
-)
-SELECT
-  palavra,
-  ocorrencias,
-  ranking,
-  ROUND(AVG(CASE WHEN ranking <= 6 THEN ocorrencias END) OVER (), 1) AS media_top6
-FROM por_palavra;
-
--- KPI: genero com melhor média de avaliações
-CREATE OR REPLACE VIEW vw_rot_geral_kpi_genero_melhor_nota AS
-SELECT genero, nota_media
-FROM vw_rot_geral_grafico_nota_genero
-WHERE ranking = 1;
-
--- KPI: país com melhor média de avaliações
-CREATE OR REPLACE VIEW vw_rot_geral_kpi_pais_melhor_nota AS
-SELECT pais, nota_media
-FROM vw_rot_geral_grafico_nota_pais
-WHERE ranking = 1;
- 
- -- KPI: palavra mais recorrente nas sinopses
-CREATE OR REPLACE VIEW vw_rot_geral_kpi_palavra_recorrente AS
-SELECT palavra, ocorrencias
-FROM vw_rot_geral_grafico_palavras
-WHERE ranking = 1;
- 
--- KPI: genero mais associado a outros gêneros
-CREATE OR REPLACE VIEW vw_rot_geral_kpi_genero_associado AS
-SELECT genero, SUM(qtd_filmes) AS total_associacoes
-FROM vw_base_genero_associacao
-GROUP BY genero
-ORDER BY total_associacoes DESC, genero
-LIMIT 1;
- 
--- DASHBOARD ESPECIFICA ROTEIRISTA -- DASHBOARD ESPECIFICA ROTEIRISTA -- DASHBOARD ESPECIFICA ROTEIRISTA -- DASHBOARD ESPECIFICA ROTEIRISTA
--- aqui no model filtra por genero = ? vcs sabem ne 
-
-
--- Gráfico: avaliação média x País de origem 
--- media_top5   = média dos 5 países exibidos
--- media_genero = média de todos os países do gênero com amostra mínima
-CREATE OR REPLACE VIEW vw_rot_esp_grafico_nota_pais AS
-WITH por_pais AS (
-  SELECT
-    genero,
-    pais,
-    ROUND(AVG(score), 1) AS nota_media,
-    COUNT(*)             AS qtd_filmes,
-    ROW_NUMBER() OVER (PARTITION BY genero ORDER BY AVG(score) DESC, pais) AS ranking
-  FROM vw_base_filme_genero
-  WHERE score IS NOT NULL AND pais IS NOT NULL
-  GROUP BY genero, pais
-  HAVING COUNT(*) >= 3                      -- amostra mínima por país
-)
-SELECT
-  genero,
-  pais,
-  nota_media,
-  qtd_filmes,
-  ROUND(AVG(nota_media) OVER (PARTITION BY genero), 1) AS media_genero,
-  ranking,
-  ROUND(AVG(CASE WHEN ranking <= 5 THEN nota_media END)
-        OVER (PARTITION BY genero), 1) AS media_top5
-FROM por_pais;
- 
--- Gráfico: proporção de Gêneros Associados % 
-CREATE OR REPLACE VIEW vw_rot_esp_grafico_generos_associados AS
-SELECT
-  genero,
-  genero_associado,
-  qtd_filmes,
-  percentual,
-  ROW_NUMBER() OVER (PARTITION BY genero ORDER BY percentual DESC, genero_associado) AS ranking
-FROM vw_base_genero_associacao;
-
--- Gráfico: Distribuição das avaliações (0-20, 21-40, 41-60, 61-80, 81-100)
--- Faixas sem nenhum filme não aparecem (o front deve considerar 0%)
+-- ---------------------------------------------------------------------
+-- NOTAS (específica): escala 0-10, igual ao que o Apache POI grava e ao que a tela mostra
+-- Faixas: 0-2, 2-4, 4-6, 6-8, 8-10 (faixa sem filme não aparece: o front considera 0%)
+-- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_rot_esp_grafico_distribuicao_notas AS
 WITH faixas AS (
   SELECT
     genero,
-    CASE WHEN score <= 20 THEN 1
-         WHEN score <= 40 THEN 2
-         WHEN score <= 60 THEN 3
-         WHEN score <= 80 THEN 4
+    CASE WHEN score <= 2 THEN 1
+         WHEN score <= 4 THEN 2
+         WHEN score <= 6 THEN 3
+         WHEN score <= 8 THEN 4
          ELSE 5 END AS ordem,
     COUNT(*) AS qtd_filmes
   FROM vw_base_filme_genero
@@ -885,38 +1054,26 @@ WITH faixas AS (
 SELECT
   genero,
   ordem,
-  ELT(ordem, '0-20', '21-40', '41-60', '61-80', '81-100') AS faixa,
+  ELT(ordem, '0-2', '2-4', '4-6', '6-8', '8-10') AS faixa,
   qtd_filmes,
   ROUND(100 * qtd_filmes / SUM(qtd_filmes) OVER (PARTITION BY genero), 1) AS percentual
 FROM faixas;
 
--- KPI: percentual de avaliações positivas - acima de 80
+-- KPI: percentual de avaliações positivas (nota acima de 8,0)
 CREATE OR REPLACE VIEW vw_rot_esp_kpi_pct_avaliacoes_positivas AS
 SELECT
   genero,
-  ROUND(100 * SUM(score > 80) / COUNT(*), 0) AS pct_positivas,
-  SUM(score > 80)                            AS qtd_positivas,
-  COUNT(*)                                   AS qtd_filmes
+  ROUND(100 * SUM(score > 8) / COUNT(*), 0) AS pct_positivas,
+  SUM(score > 8)                            AS qtd_positivas,
+  COUNT(*)                                  AS qtd_filmes
 FROM vw_base_filme_genero
 WHERE score IS NOT NULL
 GROUP BY genero;
 
--- KPI: país com melhor média de avaliações
-CREATE OR REPLACE VIEW vw_rot_esp_kpi_pais_melhor_nota AS
-SELECT genero, pais, nota_media
-FROM vw_rot_esp_grafico_nota_pais
-WHERE ranking = 1;
-
--- KPI: palavra mais recorrente nas sinopses
-CREATE OR REPLACE VIEW vw_rot_esp_kpi_palavra_recorrente AS
-SELECT genero, palavra, ocorrencias
-FROM vw_rot_esp_grafico_palavras
-WHERE ranking = 1;
-
--- KPI: genero mais associado
-CREATE OR REPLACE VIEW vw_rot_esp_kpi_genero_associado AS
-SELECT genero, genero_associado, percentual
-FROM vw_rot_esp_grafico_generos_associados
+-- KPI: país com melhor média de avaliações (geral)
+CREATE OR REPLACE VIEW vw_rot_geral_kpi_pais_melhor_nota AS
+SELECT pais, nota_media
+FROM vw_rot_geral_grafico_nota_pais
 WHERE ranking = 1;
  
 -- DASHBOARD GERAL RPODUTOR -- DASHBOARD GERAL PRODUTOR -- DASHBOARD GERAL PRODUTOR 
@@ -1170,3 +1327,32 @@ SELECT
   lucro_medio_periodo
 FROM vw_prod_esp_base_janela_pico
 WHERE ranking = 1;
+
+CREATE TABLE IF NOT EXISTS projeto_genero (
+    projeto_id INT NOT NULL,
+    genero_id INT NOT NULL,
+    PRIMARY KEY (projeto_id, genero_id),
+    INDEX idx_projeto_genero_genero (genero_id),
+    CONSTRAINT fk_projeto_genero_projeto
+        FOREIGN KEY (projeto_id) REFERENCES projeto(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_projeto_genero_genero
+        FOREIGN KEY (genero_id) REFERENCES genero(id)
+        ON DELETE CASCADE
+);
+
+CREATE OR REPLACE VIEW vw_prod_esp_kpi_taxa_sucesso AS
+SELECT
+  genero,
+  pct_com_lucro,
+  ROUND(pct_com_lucro - media_geral, 1) AS diferenca_pp,
+  qtd_filmes
+FROM vw_prod_geral_grafico_pct_lucro_genero;
+select * from vw_prod_esp_kpi_taxa_sucesso;
+
+CREATE OR REPLACE VIEW vw_prod_geral_kpi_genero_maior_risco AS
+SELECT genero, pct_sem_lucro, qtd_filmes
+FROM vw_prod_geral_grafico_pct_lucro_genero
+WHERE qtd_filmes >= 30
+ORDER BY pct_sem_lucro DESC
+LIMIT 1;
