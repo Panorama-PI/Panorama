@@ -11,10 +11,14 @@ function listarFeedbacks(idProdutor) {
             a.criado_em AS dataAvaliacao,
             p.id AS idPublicacao,
             p.titulo,
+            p.criado_em AS dataPublicacao,
             roteirista.nome AS roteirista,
             f.id AS idFeedback,
             f.texto AS textoFeedback,
-            f.status,
+            CASE
+                WHEN f.id IS NOT NULL THEN 1
+                ELSE NULL
+            END AS status,
             f.criado_em AS dataFeedback
         FROM avaliacao AS a
         INNER JOIN publicacao AS p
@@ -44,7 +48,7 @@ function buscarFeedback(idFeedback, idProdutor) {
         SELECT
             f.id,
             f.texto,
-            f.status,
+            1 AS status,
             f.publicacao_id AS idPublicacao,
             a.texto AS nota,
             p.titulo,
@@ -172,7 +176,46 @@ function editarFeedback(idFeedback, idProdutor, texto) {
           AND roteirista.id_empresa = produtor.id_empresa;
     `;
 
-    return database.executar(sql, [texto, idFeedback, idProdutor]);
+    return database.executar(sql, [texto, idFeedback, idProdutor])
+        .then((resultado) => {
+            if (resultado.affectedRows > 0) {
+                return resultado;
+            }
+
+            let sqlVerificar = `
+                SELECT f.id
+                FROM feedback AS f
+                INNER JOIN publicacao AS p
+                    ON f.publicacao_id = p.id
+                INNER JOIN avaliacao AS a
+                    ON a.publicacao_id = p.id
+                    AND a.autor_id = f.autor_id
+                INNER JOIN usuario AS roteirista
+                    ON p.usuario_id = roteirista.id
+                INNER JOIN usuario AS produtor
+                    ON f.autor_id = produtor.id
+                WHERE f.id = ?
+                  AND f.autor_id = ?
+                  AND a.texto > 3
+                  AND produtor.perfil_id = 1
+                  AND roteirista.perfil_id = 2
+                  AND roteirista.id_empresa = produtor.id_empresa;
+            `;
+
+            return database.executar(sqlVerificar, [
+                idFeedback,
+                idProdutor
+            ]).then((registros) => {
+                if (registros.length > 0) {
+                    return {
+                        affectedRows: 1,
+                        unchanged: true
+                    };
+                }
+
+                return resultado;
+            });
+        });
 }
 
 function excluirFeedback(idFeedback, idProdutor) {
