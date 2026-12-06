@@ -125,8 +125,8 @@ function listarPublicacoesDisponiveis(req, res, next) {
 function cadastrarFeedback(req, res, next) {
     try {
         var idProdutor = obterIdProdutor(req);
-        var idPublicacao = req.body.idPublicacao;
-        var texto = validarTexto(req.body.texto);
+        var idPublicacao = req.body && req.body.idPublicacao;
+        var texto = validarTexto(req.body && req.body.texto);
 
         if (!idValido(idPublicacao)) {
             throw new BadRequestError(
@@ -163,7 +163,7 @@ function editarFeedback(req, res, next) {
     try {
         var idProdutor = obterIdProdutor(req);
         var idFeedback = req.params.id;
-        var texto = validarTexto(req.body.texto);
+        var texto = validarTexto(req.body && req.body.texto);
 
         if (!idValido(idFeedback)) {
             throw new BadRequestError(
