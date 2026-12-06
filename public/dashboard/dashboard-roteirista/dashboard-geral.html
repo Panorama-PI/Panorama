@@ -124,10 +124,135 @@
 
         preencherUsuario();
 
+        // Sufixo do texto "Média: ..." de cada gráfico
+        const SUFIXO_MEDIA = {
+            chartAvaliacaoGenero: ' / 10',
+            chartAvaliacaoPaisGeral: ' / 10',
+            chartElementosGeral: ''
+        };
+
+        // ===== Cores por desempenho (comparado com a média) — mesmo padrão do produtor =====
+        const COR_BARRA_BOA = '#4DA3FF';      // na média ou até 10% abaixo (azul, neutro/positivo)
+        const COR_BARRA_ATENCAO = '#FF9F0A';  // pouco abaixo da média (laranja)
+        const COR_BARRA_RUIM = '#FF453A';     // muito abaixo da média ou valor <= 0 (vermelho)
+        const COR_LINHA_NEUTRA = '#9AA0A6';
+
+        const LIMITE_ATENCAO = 0.9; // valor/média >= 0.9  -> azul
+        const LIMITE_RUIM = 0.6;    // valor/média >= 0.6  -> laranja; abaixo disso -> vermelho
+
+        function corPelaMedia(valor, media) {
+            if (typeof valor !== 'number' || isNaN(valor)) return COR_LINHA_NEUTRA;
+            if (valor <= 0) return COR_BARRA_RUIM;
+            if (!(media > 0)) return COR_BARRA_BOA;
+
+            const razao = valor / media;
+
+            if (razao >= LIMITE_ATENCAO) return COR_BARRA_BOA;
+            if (razao >= LIMITE_RUIM) return COR_BARRA_ATENCAO;
+            return COR_BARRA_RUIM;
+        }
+
+        // Mantém a cor da borda forte e aplica transparência apenas no preenchimento.
+        function corComOpacidade(cor, opacidade) {
+            const hex = cor.replace('#', '');
+            const vermelho = parseInt(hex.substring(0, 2), 16);
+            const verde = parseInt(hex.substring(2, 4), 16);
+            const azul = parseInt(hex.substring(4, 6), 16);
+            return `rgba(${vermelho}, ${verde}, ${azul}, ${opacidade})`;
+        }
+
+        function calcularMedia(valores) {
+            const numeros = valores.filter(function (v) {
+                return typeof v === 'number' && !isNaN(v);
+            });
+
+            if (numeros.length === 0) return null;
+
+            return numeros.reduce(function (a, b) { return a + b; }, 0) / numeros.length;
+        }
+
+        // Pinta as colunas de acordo com a média e informa a mesma média para a linha
+        // pontilhada, para cor e linha nunca divergirem.
+        // Se a média da API não vier, usa a média dos valores plotados.
+        function colorirPelaMedia(chart, mediaReferencia) {
+            const ds = chart.data.datasets[0];
+            const dados = ds.data || [];
+
+            const media = (typeof mediaReferencia === 'number' && isFinite(mediaReferencia))
+                ? mediaReferencia
+                : calcularMedia(dados);
+
+            const cores = dados.map(function (v) { return corPelaMedia(v, media); });
+
+            ds.backgroundColor = cores.map(function (cor) {
+                return corComOpacidade(cor, 0.25);
+            });
+            ds.borderColor = cores;
+            ds.borderWidth = 2;
+
+            if (media !== null) {
+                chart.options.plugins.pluginMedia = Object.assign({}, chart.options.plugins.pluginMedia, { valor: media });
+            }
+
+            chart.update();
+        }
+
+
+        // ===== Ajustes de comportamento (rótulos e eixos) =====
+
+        // Evita números como 0.30000000000000004 nos eixos
+        function arredondar(valor, casas) {
+            return Number(Number(valor).toFixed(casas));
+        }
+
+        // Quebra nomes longos em até N linhas (e corta com "…" se ainda passar do limite)
+        function quebrarRotulo(rotulo, maxCaracteres, maxLinhas) {
+            const texto = String(rotulo);
+
+            if (texto.length <= maxCaracteres) return texto;
+
+            const linhas = [];
+            let atual = '';
+
+            texto.split(' ').forEach(function (palavra) {
+                const tentativa = (atual + ' ' + palavra).trim();
+
+                if (tentativa.length > maxCaracteres && atual) {
+                    linhas.push(atual);
+                    atual = palavra;
+                } else {
+                    atual = tentativa;
+                }
+            });
+
+            if (atual) linhas.push(atual);
+
+            let resultado = linhas.slice(0, maxLinhas);
+
+            if (linhas.length > maxLinhas) {
+                resultado[maxLinhas - 1] += '…';
+            }
+
+            resultado = resultado.map(function (linha) {
+                return linha.length > maxCaracteres ? linha.slice(0, maxCaracteres - 1) + '…' : linha;
+            });
+
+            return resultado.length === 1 ? resultado[0] : resultado;
+        }
+
+        // Callback de tick para eixos de categoria (usa "this" = escala do Chart.js)
+        function rotuloCategoria(maxCaracteres, maxLinhas) {
+            return function (valor) {
+                return quebrarRotulo(this.getLabelForValue(valor), maxCaracteres, maxLinhas);
+            };
+        }
+
+
+        // ===== Plugin de linha de média (mesmo do produtor) =====
         const pluginMedia = {
             id: 'pluginMedia',
 
-            afterDraw(chart) {
+            afterDraw(chart, args, opcoes) {
 
                 const valores = chart.data.datasets[0].data;
 
@@ -135,17 +260,28 @@
 
                 let soma = 0;
                 let quantidade = 0;
+                let menor = Infinity;
+                let indiceMenor = -1;
 
                 for (let i = 0; i < valores.length; i++) {
-                    if (typeof valores[i] === 'number') {
+                    if (typeof valores[i] === 'number' && !isNaN(valores[i])) {
                         soma += valores[i];
                         quantidade++;
+
+                        if (valores[i] < menor) {
+                            menor = valores[i];
+                            indiceMenor = i;
+                        }
                     }
                 }
 
                 if (quantidade === 0) return;
 
-                const media = soma / quantidade;
+                // Usa a média vinda da view do banco; se não vier, calcula a dos valores plotados
+                let media = soma / quantidade;
+                if (opcoes && typeof opcoes.valor === 'number' && isFinite(opcoes.valor)) {
+                    media = opcoes.valor;
+                }
 
                 const ctx = chart.ctx;
                 const area = chart.chartArea;
@@ -153,18 +289,28 @@
                 const horizontal = chart.config.type === 'bar' &&
                     chart.options.indexAxis === 'y';
 
-                const posicao = horizontal
-                    ? chart.scales.x.getPixelForValue(media)
-                    : chart.scales.y.getPixelForValue(media);
+                const escala = horizontal ? chart.scales.x : chart.scales.y;
 
-                let sufixo = '';
+                if (!escala || !area) return;
 
-                if (chart.canvas.id === 'chartAvaliacaoGenero' ||
-                    chart.canvas.id === 'chartAvaliacaoPaisGeral') {
-                    sufixo = ' / 10';
+                // Posição da média no eixo (sem sair da área do gráfico)
+                let posicao = escala.getPixelForValue(media);
+
+                if (horizontal) {
+                    posicao = Math.min(Math.max(posicao, area.left), area.right);
+                } else {
+                    posicao = Math.min(Math.max(posicao, area.top), area.bottom);
                 }
 
-                const texto = `Média: ${media.toFixed(1).replace('.', ',')}${sufixo}`;
+                const sufixo = (opcoes && typeof opcoes.sufixo === 'string')
+                    ? opcoes.sufixo
+                    : (SUFIXO_MEDIA[chart.canvas.id] || '');
+                const casas = Math.abs(media) < 1 ? 2 : 1;
+                const texto = `Média: ${media.toFixed(casas).replace('.', ',')}${sufixo}`;
+
+                // O texto fica ao lado da menor barra, onde há espaço livre
+                const meta = chart.getDatasetMeta(0);
+                const elemento = (indiceMenor >= 0 && meta.data[indiceMenor]) ? meta.data[indiceMenor] : null;
 
                 ctx.save();
 
@@ -185,162 +331,96 @@
 
                 ctx.setLineDash([]);
                 ctx.fillStyle = '#00C853';
-                ctx.font = "bold 14px 'Barlow', sans-serif";
+                ctx.font = 'bold 11px Arial';
+
+                const largura = ctx.measureText(texto).width;
 
                 if (horizontal) {
-                    ctx.textAlign = 'left';
-                    ctx.fillText(texto, posicao + 5, area.top + 12);
+
+                    let y = elemento ? elemento.y + 4 : area.top + 12;
+                    y = Math.min(Math.max(y, area.top + 12), area.bottom - 4);
+
+                    // Se o texto não couber à direita da linha, escreve à esquerda dela
+                    if (posicao + 5 + largura > area.right) {
+                        ctx.textAlign = 'right';
+                        ctx.fillText(texto, posicao - 5, y);
+                    } else {
+                        ctx.textAlign = 'left';
+                        ctx.fillText(texto, posicao + 5, y);
+                    }
+
                 } else {
-                    ctx.textAlign = 'left';
-                    ctx.fillText(texto, area.left + 5, posicao - 6);
+
+                    let x = elemento ? elemento.x : area.left + largura / 2 + 5;
+                    x = Math.min(Math.max(x, area.left + largura / 2 + 2), area.right - largura / 2 - 2);
+
+                    let y = posicao - 6;
+                    if (y < area.top + 10) y = posicao + 14;
+
+                    ctx.textAlign = 'center';
+                    ctx.fillText(texto, x, y);
+
                 }
 
                 ctx.restore();
             }
         };
 
-        Chart.register(pluginMedia);
-
-
-        const chartAvaliacaoGenero = new Chart(document.getElementById('chartAvaliacaoGenero'), {
-
-            type: 'bar',
-
-            data: {
-                labels: [],
-
-                datasets: [{
-                    data: [],
-
-                    backgroundColor: COR_ROSA_BARRA,
-                    borderRadius: { topLeft: 8, topRight: 8 },
-                    borderSkipped: false,
-                    barThickness: 34
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                layout: {
-                    padding: {
-                        top: 20,
-                        left: 20,
-                        right: 20,
-                        bottom: 10
-                    }
-                },
-
-                plugins: {
-                    legend: { display: false },
-
-                    title: {
-                        display: true,
-                        text: 'Avaliação média dos filmes por gênero (IMDb)',
-                        color: '#FFFFFF',
-                        font: {
-                            size: 20,
-                            weight: 'bold'
-                        },
-                        align: 'start',
-                        padding: {
-                            top: 5,
-                            bottom: 28
-                        }
-                    },
-
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) =>
-                                ` IMDb: ${ctx.parsed.y.toFixed(1).replace('.', ',')} / 10`
-                        }
-                    }
-                },
-
-                scales: {
-                    y: {
-                        min: 0,
-                        max: 10,
-                        grid: { color: COR_LINHA_GRID },
-                        ticks: {
-                            color: '#dfdfdf',
-                            font: { size: 14 }
-                        }
-                    },
-
-                    x: {
-                        grid: { display: false },
-                        ticks: {
-                            color: '#dfdfdf',
-                            font: { size: 14 }
-                        }
-                    }
-                }
-            }
-        });
-
 
         const formatarNota = (valor) =>
             `${valor.toFixed(1).replace('.', ',')}`;
 
-        const chartAvaliacaoPaisGeral = new Chart(document.getElementById('chartAvaliacaoPaisGeral'), {
+        const formatarQuantidade = (valor) => `${valor}`;
 
+
+        // Avaliação média por gênero (colunas)
+        const chartAvaliacaoGenero = new Chart(document.getElementById('chartAvaliacaoGenero'), {
             type: 'bar',
-
-            plugins: [pluginRotuloFimBarra(formatarNota)],
-
+            plugins: [pluginMedia],
             data: {
                 labels: [],
-
                 datasets: [{
                     data: [],
-
-                    backgroundColor: 'rgba(255, 107, 107, 0.16)',
-                    borderColor: COR_ROSA_BARRA,
+                    backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                    borderColor: COR_BARRA_BOA,
                     borderWidth: 2,
-                    borderRadius: 6,
+                    borderRadius: { topLeft: 12, topRight: 12 },
                     borderSkipped: false,
-                    barThickness: 18
+                    maxBarThickness: 50,
+                    barPercentage: 0.8,
+                    categoryPercentage: 0.9
                 }]
             },
-
             options: {
-                indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-
+                layout: { padding: { top: 20, left: 24, right: 24, bottom: 16 } },
                 plugins: {
                     legend: { display: false },
-
-                    title: tituloGrafico(
-                        'Países com as maiores avaliações médias (IMDb)'
-                    ),
-
+                    title: tituloGrafico('Avaliação Média dos Filmes por Gênero (IMDb)'),
+                    datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) =>
-                                ` IMDb: ${formatarNota(ctx.parsed.x)} / 10`
+                            label: (ctx) => ` IMDb: ${formatarNota(ctx.parsed.y)} / 10`
                         }
                     }
                 },
-
                 scales: {
-                    x: {
+                    y: {
                         min: 0,
                         max: 10,
                         grid: { color: COR_LINHA_GRID },
-                        ticks: {
-                            color: '#dfdfdf',
-                            font: { size: 14 }
-                        }
+                        ticks: { color: '#dfdfdf', font: { size: 18 }, stepSize: 2 }
                     },
-
-                    y: {
+                    x: {
                         grid: { display: false },
+                        // 19 gêneros: nomes quebrados em 2 linhas e fonte menor para não se sobreporem
                         ticks: {
                             color: '#dfdfdf',
-                            font: { size: 14 }
+                            font: { size: 14 },
+                            autoSkip: false,
+                            maxRotation: 0,
+                            callback: rotuloCategoria(10, 2)
                         }
                     }
                 }
@@ -348,49 +428,94 @@
         });
 
 
-        const formatarQuantidade = (valor) => `${valor}`;
-
-        const chartElementosGeral = new Chart(document.getElementById('chartElementosGeral'), {
-
+        // Países com as maiores avaliações médias (barras horizontais)
+        const chartAvaliacaoPaisGeral = new Chart(document.getElementById('chartAvaliacaoPaisGeral'), {
             type: 'bar',
-
-            plugins: [pluginRotuloFimBarra(formatarQuantidade)],
-
+            plugins: [pluginRotuloFimBarra(formatarNota), pluginMedia],
             data: {
                 labels: [],
-
                 datasets: [{
                     data: [],
-
-                    backgroundColor: 'rgba(255, 107, 107, 0.10)',
-                    borderColor: COR_ROSA_BARRA,
+                    backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                    borderColor: COR_BARRA_BOA,
                     borderWidth: 2,
-                    borderRadius: 4,
+                    borderRadius: { topRight: 12, bottomRight: 12 },
                     borderSkipped: false,
-                    barThickness: 17
+                    maxBarThickness: 24,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.9
                 }]
             },
-
             options: {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-
+                // Espaço à direita para o número no fim da barra não ser cortado
+                layout: { padding: { right: 40 } },
                 plugins: {
                     legend: { display: false },
-
-                    title: tituloGrafico(
-                        'Elementos narrativos presentes em mais gêneros'
-                    ),
-
+                    title: tituloGrafico('Países com as Maiores Avaliações Médias (IMDb)'),
+                    datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) =>
-                                ` Está no top 10 de ${ctx.parsed.x} gêneros`
+                            label: (ctx) => ` IMDb: ${formatarNota(ctx.parsed.x)} / 10`
                         }
                     }
                 },
+                scales: {
+                    x: {
+                        min: 0,
+                        max: 10,
+                        grid: { color: COR_LINHA_GRID },
+                        ticks: { color: '#dfdfdf', font: { size: 18 }, stepSize: 2, maxRotation: 0 }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: {
+                            color: '#dfdfdf',
+                            font: { size: 18 },
+                            autoSkip: false,
+                            callback: rotuloCategoria(16, 2)
+                        }
+                    }
+                }
+            }
+        });
 
+
+        // Elementos narrativos presentes em mais gêneros (barras horizontais)
+        const chartElementosGeral = new Chart(document.getElementById('chartElementosGeral'), {
+            type: 'bar',
+            plugins: [pluginRotuloFimBarra(formatarQuantidade), pluginMedia],
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                    borderColor: COR_BARRA_BOA,
+                    borderWidth: 2,
+                    borderRadius: { topRight: 12, bottomRight: 12 },
+                    borderSkipped: false,
+                    maxBarThickness: 24,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.9
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { right: 40 } },
+                plugins: {
+                    legend: { display: false },
+                    title: tituloGrafico('Elementos Narrativos Presentes em Mais Gêneros'),
+                    datalabels: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ` Está no top 10 de ${ctx.parsed.x} gêneros`
+                        }
+                    }
+                },
                 scales: {
                     x: {
                         beginAtZero: true,
@@ -398,22 +523,19 @@
                         ticks: {
                             precision: 0,
                             color: '#dfdfdf',
-                            font: { size: 14 }
+                            font: { size: 18 },
+                            maxRotation: 0,
+                            maxTicksLimit: 6
                         },
-
-                        title: {
-                            display: true,
-                            text: 'Gêneros em que a palavra está no top 10',
-                            color: '#FFFFFF',
-                            font: { size: 14 }
-                        }
+                        title: { display: true, text: 'Gêneros em que a palavra está no top 10', color: '#828282', font: { size: 10 } }
                     },
-
                     y: {
                         grid: { display: false },
                         ticks: {
                             color: '#dfdfdf',
-                            font: { size: 14 }
+                            font: { size: 18 },
+                            autoSkip: false,
+                            callback: rotuloCategoria(16, 2)
                         }
                     }
                 }
@@ -518,6 +640,12 @@
                 pegarTextos(g.palavras, 'palavra'),
                 pegarNumeros(g.palavras, 'qtd_generos', 1),
                 null);
+
+            // Cores de acordo com a média (azul / laranja / vermelho), igual ao produtor
+            colorirPelaMedia(chartAvaliacaoGenero, null);
+            colorirPelaMedia(chartAvaliacaoPaisGeral, null);
+
+            // Frequência de palavras não é "bom/ruim": fica no azul neutro (só a linha de média)
         }
 
         buscarDados('/dashboards/roteirista/geral')

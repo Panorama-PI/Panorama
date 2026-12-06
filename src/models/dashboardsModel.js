@@ -75,7 +75,7 @@ function produtorGeralKpiGeneroMaiorRoi() {
 
 function produtorGeralKpiGeneroMaiorRisco() {
     var instrucaoSql = `
-        SELECT genero, roi, pct_sem_lucro
+        SELECT genero, pct_sem_lucro, qtd_filmes
         FROM vw_prod_geral_kpi_genero_maior_risco
     `;
     return database.executar(instrucaoSql);
@@ -177,6 +177,15 @@ function produtorEspecificaKpiPeriodoPico(genero) {
     return database.executar(instrucaoSql, [genero]);
 }
 
+function produtorEspecificaKpiTaxaSucesso(genero) {
+    var instrucaoSql = `
+        SELECT pct_com_lucro, diferenca_pp, qtd_filmes
+        FROM vw_prod_esp_kpi_taxa_sucesso
+        WHERE genero = ?
+    `;
+    return database.executar(instrucaoSql, [genero]);
+}
+
 // ---------------------------------------------------------------------
 // 3) ROTEIRISTA · VISÃO ESPECÍFICA  (todas filtradas pelo gênero)
 // ---------------------------------------------------------------------
@@ -205,29 +214,14 @@ function roteiristaEspecificaGenerosAssociados(genero, limite) {
 }
 
 // Gráfico: Elementos narrativos (palavras) do gênero (top N)
-// Usa SÓ a tabela genero_palavra (o Apache POI grava as 10 palavras mais frequentes de cada gênero,
-// da mais para a menos frequente). Não há contagem de sinopses no banco, então:
-//   - a ORDEM vem do id (menor id = mais frequente no gênero, pois foi gravada primeiro);
-//   - o VALOR do gráfico é em quantos gêneros a palavra aparece entre as 10 mais (qtd_generos).
-// MIN(gp.id) / COUNT(DISTINCT ...) também protegem caso a mesma palavra tenha sido gravada duas vezes.
+// View lê só genero_palavra: ranking = ordem de gravação do Apache POI (1ª = mais frequente do gênero)
+// e qtd_generos = em quantos gêneros a palavra está no top 10.
 function roteiristaEspecificaPalavras(genero, limite) {
     var instrucaoSql = `
-        SELECT p.palavra, t.qtd_generos, p.posicao
-        FROM (
-            SELECT gp.nome AS palavra, MIN(gp.id) AS ordem_gravacao,
-                   ROW_NUMBER() OVER (ORDER BY MIN(gp.id)) AS posicao
-            FROM genero_palavra gp
-            INNER JOIN genero g ON g.id = gp.id_genero
-            WHERE g.nome = ?
-            GROUP BY gp.nome
-        ) p
-        INNER JOIN (
-            SELECT nome, COUNT(DISTINCT id_genero) AS qtd_generos
-            FROM genero_palavra
-            GROUP BY nome
-        ) t ON t.nome = p.palavra
-        WHERE p.posicao <= ?
-        ORDER BY p.posicao
+        SELECT palavra, qtd_generos, ranking
+        FROM vw_rot_esp_grafico_palavras
+        WHERE genero = ? AND ranking <= ?
+        ORDER BY ranking
     `;
     return database.executar(instrucaoSql, [genero, limite]);
 }
@@ -303,16 +297,13 @@ function roteiristaGeralNotaPais(limite) {
     return database.executar(instrucaoSql, [limite]);
 }
 
-// Gráfico: Palavras que aparecem entre as 10 mais frequentes de MAIS gêneros (top N)
-// Usa só genero_palavra. qtd_generos = em quantos gêneros a palavra está no top 10.
-// Empate: ordem alfabética (resultado sempre igual).
+// Gráfico: palavras que estão no top 10 de mais gêneros (top N)
 function roteiristaGeralPalavras(limite) {
     var instrucaoSql = `
-        SELECT nome AS palavra, COUNT(DISTINCT id_genero) AS qtd_generos
-        FROM genero_palavra
-        GROUP BY nome
-        ORDER BY qtd_generos DESC, nome
-        LIMIT ?
+        SELECT palavra, qtd_generos, ranking
+        FROM vw_rot_geral_grafico_palavras
+        WHERE ranking <= ?
+        ORDER BY ranking
     `;
     return database.executar(instrucaoSql, [limite]);
 }
@@ -352,6 +343,7 @@ module.exports = {
     produtorEspecificaKpiPaisMaisLucrativo,
     produtorEspecificaKpiAtorMaisAparicoes,
     produtorEspecificaKpiPeriodoPico,
+    produtorEspecificaKpiTaxaSucesso,
 
     roteiristaEspecificaNotaPais,
     roteiristaEspecificaGenerosAssociados,
