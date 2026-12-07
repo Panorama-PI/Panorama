@@ -295,6 +295,7 @@ function roteiristaEspecifica(req, res, next) {
                     pais: notaPais[0].pais,
                     nota_media: Number(notaPais[0].nota_media),
                     segundo_pais: segundoPais,
+                    segunda_nota: notaPais.length > 1 ? Number(notaPais[1].nota_media) : null,
                     vantagem_pct: vantagemPais
                 };
             }
@@ -304,6 +305,7 @@ function roteiristaEspecifica(req, res, next) {
                 kpis.palavraMaisRecorrente = {
                     palavra: palavras[0].palavra,
                     ocorrencias: Number(palavras[0].ocorrencias),
+                    segunda_ocorrencias: palavras.length > 1 ? Number(palavras[1].ocorrencias) : null,
                     segunda_palavra: palavras.length > 1 ? palavras[1].palavra : null
                 };
             }
@@ -322,6 +324,7 @@ function roteiristaEspecifica(req, res, next) {
                     genero: generosAssociados[0].genero_associado,
                     percentual: Number(generosAssociados[0].percentual),
                     segundo_genero: segundoGenero,
+                    segundo_percentual: generosAssociados.length > 1 ? Number(generosAssociados[1].percentual) : null,
                     vantagem_pct: vantagemGenero
                 };
             }
@@ -389,6 +392,7 @@ function roteiristaGeral(req, res, next) {
                     pais: notaPais[0].pais,
                     nota_media: Number(notaPais[0].nota_media),
                     segundo_pais: segundoPais,
+                    segunda_nota: notaPais.length > 1 ? Number(notaPais[1].nota_media) : null,
                     vantagem_pct: vantagemPais
                 };
             }
@@ -425,6 +429,7 @@ function roteiristaGeral(req, res, next) {
                     genero: associados[0].genero,
                     total_associacoes: Number(associados[0].total_associacoes),
                     segundo_genero: segundoAssociado,
+                    segundo_total: associados.length > 1 ? Number(associados[1].total_associacoes) : null,
                     vantagem_pct: vantagemAssociado
                 };
             }
