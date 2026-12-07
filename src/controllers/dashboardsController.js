@@ -299,12 +299,10 @@ function roteiristaEspecifica(req, res, next) {
                 };
             }
 
-            // KPI 3: palavra mais recorrente do gênero = a 1ª do gráfico (a ordem vem da gravação do Apache POI).
-            // Não existe contagem de sinopses no banco; mostramos em quantos gêneros ela aparece no top 10.
+            // KPI 3: palavra mais recorrente do gênero = a 1ª do gráfico (ranking 1 em genero_palavra).
             if (palavras.length > 0) {
                 kpis.palavraMaisRecorrente = {
                     palavra: palavras[0].palavra,
-                    qtd_generos: Number(palavras[0].qtd_generos),
                     segunda_palavra: palavras.length > 1 ? palavras[1].palavra : null
                 };
             }

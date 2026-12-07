@@ -117,7 +117,7 @@
                 <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
                 <span class="valor-kpi">
-                    <span id="kpi-palavra-valor">&nbsp;</span> <small>gêneros (top 10)</small>
+                    <span id="kpi-palavra-valor">&nbsp;</span> <small>no ranking do gênero</small>
                 </span>
 
                 <span class="comparacao-kpi" id="kpi-palavra-detalhe">&nbsp;</span>
@@ -567,7 +567,9 @@
         // Gráfico 3 - Elementos das sinopses (barras horizontais)
         const chartElementosSinopse = new Chart(document.getElementById('chartElementosSinopse'), {
             type: 'bar',
-            plugins: [pluginRotuloFimBarra(formatarQuantidade), pluginMedia],
+            plugins: [pluginRotuloFimBarra(function (valor) {
+                return (chartElementosSinopse.data.labels.length - valor + 1) + 'º';
+            })],
             data: {
                 labels: [],
                 datasets: [{
@@ -589,29 +591,17 @@
                 layout: { padding: { right: 40 } },
                 plugins: {
                     legend: { display: false },
-                    title: tituloGrafico('Elementos Narrativos Mais Frequentes do Gênero', true),
+                    title: tituloGrafico('Palavras Mais Frequentes nas Sinopses', true),
                     subtitle: subtituloGrafico(nomeGeneroSelecionado()),
                     datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) => ` Está no top 10 de ${ctx.parsed.x} gênero(s)`
+                            label: (ctx) => ` ${ctx.chart.data.labels.length - ctx.parsed.x + 1}º lugar no gênero`
                         }
                     }
                 },
                 scales: {
-                    x: {
-                        min: 0,
-                        beginAtZero: true,
-                        grid: { color: COR_LINHA_GRID },
-                        ticks: {
-                            precision: 0,
-                            color: '#dfdfdf',
-                            font: { size: 18 },
-                            maxRotation: 0,
-                            maxTicksLimit: 6
-                        },
-                        title: { display: true, text: 'Gêneros em que a palavra está no top 10', color: '#828282', font: { size: 10 } }
-                    },
+                    x: { display: false, min: 0 },
                     y: {
                         grid: { display: false },
                         ticks: {
@@ -709,7 +699,7 @@
                 }
             }
 
-            // KPI 3: palavra mais recorrente do gênero (1ª do top 10; palavras em inglês, como estão no banco)
+            // KPI 3: palavra mais recorrente do gênero (1ª do ranking, traduzida)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -717,13 +707,13 @@
                 setTexto('kpi-palavra-valor', '-');
                 setTexto('kpi-palavra-detalhe', '');
             } else {
-                setTexto('kpi-palavra-titulo', palavra.palavra);
-                setTexto('kpi-palavra-valor', palavra.qtd_generos);
+                setTexto('kpi-palavra-titulo', traduzirPalavra(palavra.palavra));
+                setTexto('kpi-palavra-valor', '1º');
 
                 if (palavra.segunda_palavra !== null) {
-                    setTexto('kpi-palavra-detalhe', '1ª do gênero (2ª: ' + palavra.segunda_palavra + ')');
+                    setTexto('kpi-palavra-detalhe', '2ª palavra: ' + traduzirPalavra(palavra.segunda_palavra));
                 } else {
-                    setTexto('kpi-palavra-detalhe', '1ª do gênero');
+                    setTexto('kpi-palavra-detalhe', '');
                 }
             }
 
@@ -772,8 +762,8 @@
                 null);
 
             atualizarGrafico(chartElementosSinopse,
-                pegarTextos(g.palavras, 'palavra'),
-                pegarNumeros(g.palavras, 'qtd_generos', 1),
+                pegarTextos(g.palavras, 'palavra').map(traduzirPalavra),
+                g.palavras.map(function (linha, i) { return g.palavras.length - i; }), // barra maior = melhor posição
                 null);
 
             // A rosca não tem linha de média: atualiza só os dados

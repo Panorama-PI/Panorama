@@ -585,7 +585,7 @@
                 }
             }
 
-            // KPI 3: palavra que está no top 10 de mais gêneros (palavras em inglês, como estão no banco)
+            // KPI 3: palavra que está no top 10 de mais gêneros (palavras traduzidas)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -593,15 +593,15 @@
                 setTexto('kpi-palavra-valor', '-');
                 setTexto('kpi-palavra-detalhe', '');
             } else {
-                setTexto('kpi-palavra-titulo', palavra.palavra);
+                setTexto('kpi-palavra-titulo', traduzirPalavra(palavra.palavra));
                 setTexto('kpi-palavra-valor', palavra.qtd_generos);
 
                 if (palavra.segunda_palavra === null) {
                     setTexto('kpi-palavra-detalhe', '');
                 } else if (palavra.diferenca_generos > 0) {
-                    setTexto('kpi-palavra-detalhe', comSinal(palavra.diferenca_generos) + ' gênero(s) a mais que o 2º lugar (' + palavra.segunda_palavra + ')');
+                    setTexto('kpi-palavra-detalhe', comSinal(palavra.diferenca_generos) + ' gênero(s) a mais que o 2º lugar (' + traduzirPalavra(palavra.segunda_palavra) + ')');
                 } else {
-                    setTexto('kpi-palavra-detalhe', 'Empate com o 2º lugar (' + palavra.segunda_palavra + ')');
+                    setTexto('kpi-palavra-detalhe', 'Empate com o 2º lugar (' + traduzirPalavra(palavra.segunda_palavra) + ')');
                 }
             }
 
@@ -637,7 +637,7 @@
                 null);
 
             atualizarGrafico(chartElementosGeral,
-                pegarTextos(g.palavras, 'palavra'),
+                pegarTextos(g.palavras, 'palavra').map(traduzirPalavra),
                 pegarNumeros(g.palavras, 'qtd_generos', 1),
                 null);
 
