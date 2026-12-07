@@ -299,10 +299,11 @@ function roteiristaEspecifica(req, res, next) {
                 };
             }
 
-            // KPI 3: palavra mais recorrente do gênero = a 1ª do gráfico (ranking 1 em genero_palavra).
+            // KPI 3: palavra mais recorrente do gênero = a 1ª do gráfico (mais ocorrências em genero_palavra).
             if (palavras.length > 0) {
                 kpis.palavraMaisRecorrente = {
                     palavra: palavras[0].palavra,
+                    ocorrencias: Number(palavras[0].ocorrencias),
                     segunda_palavra: palavras.length > 1 ? palavras[1].palavra : null
                 };
             }
