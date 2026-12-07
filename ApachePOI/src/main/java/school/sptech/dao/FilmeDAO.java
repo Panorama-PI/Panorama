@@ -15,12 +15,36 @@ public class FilmeDAO {
     // quantas palavras mais frequentes serão gravadas por gênero
     private static final int QTD_PALAVRAS_POR_GENERO = 10;
 
+    private static final String SQL_PALAVRA =
+            "INSERT IGNORE INTO genero_palavra (nome, id_genero, quantidade) SELECT ?, id, ? FROM genero WHERE nome = ?";
+
+    // Regrava somente genero_palavra (não mexe em filmes, usuários etc.)
+    public void atualizarPalavras(List<Filme> filmes) throws SQLException {
+        if (filmes.isEmpty()) {
+            throw new IllegalArgumentException("Nenhum filme lido: nada foi alterado.");
+        }
+
+        try (Connection conn = Conexao.Conexao()) {
+            conn.setAutoCommit(false);
+
+            try (Statement apagar = conn.createStatement();
+                 PreparedStatement stmtPalavra = conn.prepareStatement(SQL_PALAVRA)) {
+                apagar.executeUpdate("DELETE FROM genero_palavra");
+                gravarPalavrasMaisFrequentes(stmtPalavra, filmes);
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
     public void salvarFilmes(List<Filme> filmes) {
         String sqlFilme = "INSERT INTO filme (nome, data_lancamento, score, titulo_original, status_filme, idioma_original, orcamento, receita, id_pais) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM pais WHERE nome = ?))";
         String sqlPaisCadastro = "INSERT IGNORE INTO pais (nome) VALUES (?)";
         String sqlGeneroCadastro = "INSERT IGNORE INTO genero (nome) VALUES (?)";
         String sqlGenero = "INSERT INTO filme_genero (id_filme, id_genero) SELECT ?, id FROM genero WHERE nome = ?";
-        String sqlPalavra = "INSERT IGNORE INTO genero_palavra (nome, id_genero) SELECT ?, id FROM genero WHERE nome = ?";
+        String sqlPalavra = SQL_PALAVRA;
         String sqlAtor = "INSERT IGNORE INTO ator (nome) VALUES (?)";
         String sqlFilmeAtor = "INSERT INTO filme_ator (id_filme, id_ator, personagem) SELECT ?, id, ? FROM ator WHERE nome = ?";
 
@@ -178,7 +202,8 @@ public class FilmeDAO {
                 if (melhorPalavra == null) break;
 
                 stmtPalavra.setString(1, melhorPalavra);
-                stmtPalavra.setString(2, genero);
+                stmtPalavra.setInt(2, maiorQuantidade);
+                stmtPalavra.setString(3, genero);
                 stmtPalavra.executeUpdate();
 
                 contagem.remove(melhorPalavra);
