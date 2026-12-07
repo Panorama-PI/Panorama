@@ -117,7 +117,7 @@
                 <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
                 <span class="valor-kpi">
-                    <span id="kpi-palavra-valor">&nbsp;</span> <small>no ranking do gênero</small>
+                    <span id="kpi-palavra-valor">&nbsp;</span> <small>ocorrências</small>
                 </span>
 
                 <span class="comparacao-kpi" id="kpi-palavra-detalhe">&nbsp;</span>
@@ -567,9 +567,7 @@
         // Gráfico 3 - Elementos das sinopses (barras horizontais)
         const chartElementosSinopse = new Chart(document.getElementById('chartElementosSinopse'), {
             type: 'bar',
-            plugins: [pluginRotuloFimBarra(function (valor) {
-                return (chartElementosSinopse.data.labels.length - valor + 1) + 'º';
-            })],
+            plugins: [pluginRotuloFimBarra(formatarQuantidade), pluginMedia],
             data: {
                 labels: [],
                 datasets: [{
@@ -591,17 +589,22 @@
                 layout: { padding: { right: 40 } },
                 plugins: {
                     legend: { display: false },
-                    title: tituloGrafico('Palavras Mais Frequentes nas Sinopses', true),
+                    title: tituloGrafico('Palavras Mais Frequentes do Gênero', true),
                     subtitle: subtituloGrafico(nomeGeneroSelecionado()),
                     datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) => ` ${ctx.chart.data.labels.length - ctx.parsed.x + 1}º lugar no gênero`
+                            label: (ctx) => ` ${ctx.parsed.x} ocorrência(s)`
                         }
                     }
                 },
                 scales: {
-                    x: { display: false, min: 0 },
+                    x: {
+                        min: 0,
+                        grid: { color: COR_LINHA_GRID },
+                        ticks: { precision: 0, color: '#dfdfdf', font: { size: 18 }, maxRotation: 0, maxTicksLimit: 6 },
+                        title: { display: true, text: 'Ocorrências no gênero', color: '#828282', font: { size: 10 } }
+                    },
                     y: {
                         grid: { display: false },
                         ticks: {
@@ -699,7 +702,7 @@
                 }
             }
 
-            // KPI 3: palavra mais recorrente do gênero (1ª do ranking, traduzida)
+            // KPI 3: palavra mais recorrente do gênero (a de mais ocorrências, traduzida)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -708,7 +711,7 @@
                 setTexto('kpi-palavra-detalhe', '');
             } else {
                 setTexto('kpi-palavra-titulo', traduzirPalavra(palavra.palavra));
-                setTexto('kpi-palavra-valor', '1º');
+                setTexto('kpi-palavra-valor', palavra.ocorrencias);
 
                 if (palavra.segunda_palavra !== null) {
                     setTexto('kpi-palavra-detalhe', '2ª palavra: ' + traduzirPalavra(palavra.segunda_palavra));
@@ -763,7 +766,7 @@
 
             atualizarGrafico(chartElementosSinopse,
                 pegarTextos(g.palavras, 'palavra').map(traduzirPalavra),
-                g.palavras.map(function (linha, i) { return g.palavras.length - i; }), // barra maior = melhor posição
+                pegarNumeros(g.palavras, 'ocorrencias', 1),
                 null);
 
             // A rosca não tem linha de média: atualiza só os dados

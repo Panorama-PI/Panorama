@@ -214,13 +214,14 @@ function roteiristaEspecificaGenerosAssociados(genero, limite) {
 }
 
 // Gráfico: Elementos narrativos (palavras) do gênero (top N)
-// ranking = ordem de gravação em genero_palavra (ver migration_frequencia_palavras.sql)
+// ocorrencias = coluna quantidade de genero_palavra (ver migration_frequencia_palavras.sql)
 function roteiristaEspecificaPalavras(genero, limite) {
     var instrucaoSql = `
-        SELECT palavra, ranking
+        SELECT palavra, ocorrencias
         FROM vw_rot_esp_grafico_palavras
-        WHERE genero = ? AND ranking <= ?
-        ORDER BY ranking
+        WHERE genero = ?
+        ORDER BY ocorrencias DESC, palavra
+        LIMIT ?
     `;
     return database.executar(instrucaoSql, [genero, limite]);
 }
