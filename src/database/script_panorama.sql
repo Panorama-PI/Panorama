@@ -1063,8 +1063,8 @@ FROM faixas;
 CREATE OR REPLACE VIEW vw_rot_esp_kpi_pct_avaliacoes_positivas AS
 SELECT
   genero,
-  ROUND(100 * SUM(score > 8) / COUNT(*), 0) AS pct_positivas,
-  SUM(score > 8)                            AS qtd_positivas,
+  ROUND(100 * SUM(score > 7) / COUNT(*), 0) AS pct_positivas,
+  SUM(score > 7)                            AS qtd_positivas,
   COUNT(*)                                  AS qtd_filmes
 FROM vw_base_filme_genero
 WHERE score IS NOT NULL

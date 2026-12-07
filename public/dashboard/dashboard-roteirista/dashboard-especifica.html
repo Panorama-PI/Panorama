@@ -19,6 +19,9 @@
     <script src="../../js/dashboard.js"></script>
 
     <script src="https://kit.fontawesome.com/9f7414eb10.js" crossorigin="anonymous"></script>
+    <style>
+        .dash .kpi-card #kpi-positivas-detalhe.abaixo::before { content: "↘"; }
+    </style>
 </head>
 
 <body>
@@ -89,7 +92,7 @@
                 <h2 id="kpi-positivas-titulo">Carregando...</h2>
 
                 <span class="valor-kpi">
-                    <small>Notas acima de</small> 8,0
+                    <small>Notas acima de</small> 7,0
                 </span>
 
                 <span class="comparacao-kpi" id="kpi-positivas-detalhe">&nbsp;</span>
@@ -117,7 +120,7 @@
                 <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
                 <span class="valor-kpi">
-                    <span id="kpi-palavra-valor">&nbsp;</span> <small>gêneros (top 10)</small>
+                    <span id="kpi-palavra-valor">&nbsp;</span> <small>aparições</small>
                 </span>
 
                 <span class="comparacao-kpi" id="kpi-palavra-detalhe">&nbsp;</span>
@@ -567,7 +570,9 @@
         // Gráfico 3 - Elementos das sinopses (barras horizontais)
         const chartElementosSinopse = new Chart(document.getElementById('chartElementosSinopse'), {
             type: 'bar',
-            plugins: [pluginRotuloFimBarra(formatarQuantidade), pluginMedia],
+            plugins: [pluginRotuloFimBarra(function (valor) {
+                return valor + (valor === 1 ? ' aparição' : ' aparições');
+            }), pluginMedia],
             data: {
                 labels: [],
                 datasets: [{
@@ -586,31 +591,24 @@
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-                layout: { padding: { right: 40 } },
+                layout: { padding: { right: 105 } },
                 plugins: {
                     legend: { display: false },
-                    title: tituloGrafico('Elementos Narrativos Mais Frequentes do Gênero', true),
+                    title: tituloGrafico('Palavras Mais Frequentes do Gênero', true),
                     subtitle: subtituloGrafico(nomeGeneroSelecionado()),
                     datalabels: { display: false },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) => ` Está no top 10 de ${ctx.parsed.x} gênero(s)`
+                            label: (ctx) => ` ${ctx.parsed.x} ${ctx.parsed.x === 1 ? 'aparição' : 'aparições'}`
                         }
                     }
                 },
                 scales: {
                     x: {
                         min: 0,
-                        beginAtZero: true,
                         grid: { color: COR_LINHA_GRID },
-                        ticks: {
-                            precision: 0,
-                            color: '#dfdfdf',
-                            font: { size: 18 },
-                            maxRotation: 0,
-                            maxTicksLimit: 6
-                        },
-                        title: { display: true, text: 'Gêneros em que a palavra está no top 10', color: '#828282', font: { size: 10 } }
+                        ticks: { precision: 0, color: '#dfdfdf', font: { size: 18 }, maxRotation: 0, maxTicksLimit: 6 },
+                        title: { display: true, text: 'Aparições no gênero', color: '#828282', font: { size: 10 } }
                     },
                     y: {
                         grid: { display: false },
@@ -684,8 +682,12 @@
             } else {
                 setTexto('kpi-positivas-titulo', formatarNumero(positivas.pct_positivas, 0) + '%');
 
-                if (positivas.vantagem_pct !== null) {
-                    setTexto('kpi-positivas-detalhe', comSinal(positivas.vantagem_pct) + '% vs. a referência de todos os gêneros (' + formatarNumero(positivas.pct_referencia, 0) + '%)');
+                if (positivas.pct_referencia !== null) {
+                    // diferença direta entre os percentuais exibidos
+                    var dif = Math.round(positivas.pct_positivas) - Math.round(positivas.pct_referencia);
+                    var situacao = dif === 0 ? 'Igual à' : Math.abs(dif) + '% ' + (dif > 0 ? 'acima da' : 'abaixo da');
+                    document.getElementById('kpi-positivas-detalhe').classList.toggle('abaixo', dif < 0);
+                    setTexto('kpi-positivas-detalhe', situacao + ' referência de todos os gêneros (' + formatarNumero(positivas.pct_referencia, 0) + '%)');
                 } else {
                     setTexto('kpi-positivas-detalhe', '');
                 }
@@ -702,14 +704,15 @@
                 setTexto('kpi-pais-titulo', pais.pais);
                 setTexto('kpi-pais-valor', formatarNumero(pais.nota_media));
 
-                if (pais.vantagem_pct !== null) {
-                    setTexto('kpi-pais-detalhe', comSinal(pais.vantagem_pct, 1) + '% acima do 2º lugar (' + pais.segundo_pais + ')');
+                if (pais.segunda_nota !== null) {
+                    var difNota = pais.nota_media - pais.segunda_nota;
+                    setTexto('kpi-pais-detalhe', formatarNumero(difNota, 1) + ' estrela(s) acima do 2º lugar (' + pais.segundo_pais + ')');
                 } else {
                     setTexto('kpi-pais-detalhe', '');
                 }
             }
 
-            // KPI 3: palavra mais recorrente do gênero (1ª do top 10; palavras em inglês, como estão no banco)
+            // KPI 3: palavra mais recorrente do gênero (a de mais aparições, traduzida)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -717,13 +720,14 @@
                 setTexto('kpi-palavra-valor', '-');
                 setTexto('kpi-palavra-detalhe', '');
             } else {
-                setTexto('kpi-palavra-titulo', palavra.palavra);
-                setTexto('kpi-palavra-valor', palavra.qtd_generos);
+                setTexto('kpi-palavra-titulo', traduzirPalavra(palavra.palavra));
+                setTexto('kpi-palavra-valor', palavra.ocorrencias);
 
                 if (palavra.segunda_palavra !== null) {
-                    setTexto('kpi-palavra-detalhe', '1ª do gênero (2ª: ' + palavra.segunda_palavra + ')');
+                    var difAparicoes = palavra.ocorrencias - palavra.segunda_ocorrencias;
+                    setTexto('kpi-palavra-detalhe', difAparicoes + (difAparicoes === 1 ? ' aparição' : ' aparições') + ' a mais que a 2ª (' + traduzirPalavra(palavra.segunda_palavra) + ')');
                 } else {
-                    setTexto('kpi-palavra-detalhe', '1ª do gênero');
+                    setTexto('kpi-palavra-detalhe', '');
                 }
             }
 
@@ -738,8 +742,9 @@
                 setTexto('kpi-associado-titulo', traduzirGenero(associado.genero));
                 setTexto('kpi-associado-valor', formatarNumero(associado.percentual, 0) + '%');
 
-                if (associado.vantagem_pct !== null) {
-                    setTexto('kpi-associado-detalhe', comSinal(associado.vantagem_pct, 1) + '% acima do 2º lugar (' + traduzirGenero(associado.segundo_genero) + ')');
+                if (associado.segundo_percentual !== null) {
+                    var difAssociacao = Math.round(associado.percentual) - Math.round(associado.segundo_percentual);
+                    setTexto('kpi-associado-detalhe', difAssociacao + '% acima do 2º lugar (' + traduzirGenero(associado.segundo_genero) + ')');
                 } else {
                     setTexto('kpi-associado-detalhe', '');
                 }
@@ -772,8 +777,8 @@
                 null);
 
             atualizarGrafico(chartElementosSinopse,
-                pegarTextos(g.palavras, 'palavra'),
-                pegarNumeros(g.palavras, 'qtd_generos', 1),
+                pegarTextos(g.palavras, 'palavra').map(traduzirPalavra),
+                pegarNumeros(g.palavras, 'ocorrencias', 1),
                 null);
 
             // A rosca não tem linha de média: atualiza só os dados

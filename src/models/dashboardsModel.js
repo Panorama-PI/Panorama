@@ -214,14 +214,14 @@ function roteiristaEspecificaGenerosAssociados(genero, limite) {
 }
 
 // Gráfico: Elementos narrativos (palavras) do gênero (top N)
-// View lê só genero_palavra: ranking = ordem de gravação do Apache POI (1ª = mais frequente do gênero)
-// e qtd_generos = em quantos gêneros a palavra está no top 10.
+// ocorrencias = coluna quantidade de genero_palavra (ver migration_frequencia_palavras.sql)
 function roteiristaEspecificaPalavras(genero, limite) {
     var instrucaoSql = `
-        SELECT palavra, qtd_generos, ranking
+        SELECT palavra, ocorrencias
         FROM vw_rot_esp_grafico_palavras
-        WHERE genero = ? AND ranking <= ?
-        ORDER BY ranking
+        WHERE genero = ?
+        ORDER BY ocorrencias DESC, palavra
+        LIMIT ?
     `;
     return database.executar(instrucaoSql, [genero, limite]);
 }

@@ -77,7 +77,7 @@
             </div>
 
             <div class="card kpi-card">
-                <p>Palavra mais recorrente nas sinopses</p>
+                <p>Palavra mais recorrente no Top 10 das sinopses</p>
 
                 <h2 id="kpi-palavra-titulo">Carregando...</h2>
 
@@ -370,7 +370,7 @@
         const formatarNota = (valor) =>
             `${valor.toFixed(1).replace('.', ',')}`;
 
-        const formatarQuantidade = (valor) => `${valor}`;
+        const formatarQuantidade = (valor) => `${valor} ${valor === 1 ? 'gênero' : 'gêneros'}`;
 
 
         // Avaliação média por gênero (colunas)
@@ -505,7 +505,7 @@
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-                layout: { padding: { right: 40 } },
+                layout: { padding: { right: 85 } },
                 plugins: {
                     legend: { display: false },
                     title: tituloGrafico('Elementos Narrativos Presentes em Mais Gêneros'),
@@ -560,8 +560,8 @@
                 setTexto('kpi-genero-titulo', traduzirGenero(genero.genero));
                 setTexto('kpi-genero-valor', formatarNumero(genero.nota_media));
 
-                if (genero.vantagem_pct !== null) {
-                    setTexto('kpi-genero-detalhe', comSinal(genero.vantagem_pct, 1) + '% acima da média (' + formatarNumero(genero.media_geral) + ')');
+                if (genero.media_geral > 0) {
+                    setTexto('kpi-genero-detalhe', formatarNumero(genero.nota_media - genero.media_geral, 1) + ' estrela(s) acima da média (' + formatarNumero(genero.media_geral) + ')');
                 } else {
                     setTexto('kpi-genero-detalhe', '');
                 }
@@ -578,14 +578,14 @@
                 setTexto('kpi-pais-titulo', pais.pais);
                 setTexto('kpi-pais-valor', formatarNumero(pais.nota_media));
 
-                if (pais.vantagem_pct !== null) {
-                    setTexto('kpi-pais-detalhe', comSinal(pais.vantagem_pct, 1) + '% acima do 2º lugar (' + pais.segundo_pais + ')');
+                if (pais.segunda_nota !== null) {
+                    setTexto('kpi-pais-detalhe', formatarNumero(pais.nota_media - pais.segunda_nota, 1) + ' estrela(s) acima do 2º lugar (' + pais.segundo_pais + ')');
                 } else {
                     setTexto('kpi-pais-detalhe', '');
                 }
             }
 
-            // KPI 3: palavra que está no top 10 de mais gêneros (palavras em inglês, como estão no banco)
+            // KPI 3: palavra que está no top 10 de mais gêneros (palavras traduzidas)
             var palavra = kpis.palavraMaisRecorrente;
 
             if (palavra === null) {
@@ -593,15 +593,15 @@
                 setTexto('kpi-palavra-valor', '-');
                 setTexto('kpi-palavra-detalhe', '');
             } else {
-                setTexto('kpi-palavra-titulo', palavra.palavra);
+                setTexto('kpi-palavra-titulo', traduzirPalavra(palavra.palavra));
                 setTexto('kpi-palavra-valor', palavra.qtd_generos);
 
                 if (palavra.segunda_palavra === null) {
                     setTexto('kpi-palavra-detalhe', '');
                 } else if (palavra.diferenca_generos > 0) {
-                    setTexto('kpi-palavra-detalhe', comSinal(palavra.diferenca_generos) + ' gênero(s) a mais que o 2º lugar (' + palavra.segunda_palavra + ')');
+                    setTexto('kpi-palavra-detalhe', palavra.diferenca_generos + ' gênero(s) a mais que o 2º lugar (' + traduzirPalavra(palavra.segunda_palavra) + ')');
                 } else {
-                    setTexto('kpi-palavra-detalhe', 'Empate com o 2º lugar (' + palavra.segunda_palavra + ')');
+                    setTexto('kpi-palavra-detalhe', 'Empate com o 2º lugar (' + traduzirPalavra(palavra.segunda_palavra) + ')');
                 }
             }
 
@@ -616,8 +616,8 @@
                 setTexto('kpi-associado-titulo', traduzirGenero(associado.genero));
                 setTexto('kpi-associado-valor', associado.total_associacoes);
 
-                if (associado.vantagem_pct !== null) {
-                    setTexto('kpi-associado-detalhe', comSinal(associado.vantagem_pct, 1) + '% acima do 2º lugar (' + traduzirGenero(associado.segundo_genero) + ')');
+                if (associado.segundo_total !== null) {
+                    setTexto('kpi-associado-detalhe', (associado.total_associacoes - associado.segundo_total) + ' associações a mais que o 2º lugar (' + traduzirGenero(associado.segundo_genero) + ')');
                 } else {
                     setTexto('kpi-associado-detalhe', '');
                 }
@@ -637,7 +637,7 @@
                 null);
 
             atualizarGrafico(chartElementosGeral,
-                pegarTextos(g.palavras, 'palavra'),
+                pegarTextos(g.palavras, 'palavra').map(traduzirPalavra),
                 pegarNumeros(g.palavras, 'qtd_generos', 1),
                 null);
 
