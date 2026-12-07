@@ -214,11 +214,10 @@ function roteiristaEspecificaGenerosAssociados(genero, limite) {
 }
 
 // Gráfico: Elementos narrativos (palavras) do gênero (top N)
-// View lê só genero_palavra: ranking = ordem de gravação do Apache POI (1ª = mais frequente do gênero)
-// e qtd_generos = em quantos gêneros a palavra está no top 10.
+// ranking = ordem de gravação em genero_palavra (ver migration_frequencia_palavras.sql)
 function roteiristaEspecificaPalavras(genero, limite) {
     var instrucaoSql = `
-        SELECT palavra, qtd_generos, ranking
+        SELECT palavra, ranking
         FROM vw_rot_esp_grafico_palavras
         WHERE genero = ? AND ranking <= ?
         ORDER BY ranking

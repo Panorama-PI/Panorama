@@ -108,6 +108,83 @@ function traduzirGenero(genero) {
     return genero;
 }
 
+// Tradução das palavras de genero_palavra (chave em minúsculo, como no banco)
+var PALAVRAS_PT = {
+    'agent': 'agente',
+    'alien': 'alienígena',
+    'american': 'americano',
+    'army': 'exército',
+    'aurora': 'aurora',
+    'band': 'banda',
+    'battle': 'batalha',
+    'behind': 'por trás',
+    'christmas': 'Natal',
+    'city': 'cidade',
+    'crime': 'crime',
+    'day': 'dia',
+    'detective': 'detetive',
+    'discover': 'descobrir',
+    'documentary': 'documentário',
+    'drug': 'droga',
+    'earth': 'Terra',
+    'evil': 'mal',
+    'family': 'família',
+    'father': 'pai',
+    'film': 'filme',
+    'footage': 'imagens',
+    'friends': 'amigos',
+    'future': 'futuro',
+    'galaxy': 'galáxia',
+    'gang': 'gangue',
+    'german': 'alemão',
+    'group': 'grupo',
+    'home': 'lar',
+    'ii': 'II',
+    'interviews': 'entrevistas',
+    'king': 'rei',
+    'land': 'território',
+    'life': 'vida',
+    'love': 'amor',
+    'man': 'homem',
+    'mission': 'missão',
+    'mother': 'mãe',
+    'murder': 'assassinato',
+    'music': 'música',
+    'mysterious': 'misterioso',
+    'named': 'chamado',
+    'new': 'novo',
+    'old': 'velho',
+    'outlaw': 'fora da lei',
+    'planet': 'planeta',
+    'police': 'polícia',
+    'rock': 'rock',
+    'save': 'salvar',
+    'school': 'escola',
+    'sheriff': 'xerife',
+    'soldiers': 'soldados',
+    'story': 'história',
+    'team': 'equipe',
+    'time': 'tempo',
+    'town': 'vilarejo',
+    'true': 'verdadeiro',
+    'war': 'guerra',
+    'west': 'oeste',
+    'wife': 'esposa',
+    'woman': 'mulher',
+    'world': 'mundo',
+    'years': 'anos',
+    'young': 'jovem'
+};
+
+// Traduz (se estiver no dicionário) e deixa a inicial maiúscula
+function traduzirPalavra(palavra) {
+    var original = String(palavra || '').trim();
+    var texto = PALAVRAS_PT[original.toLowerCase()] || original;
+
+    return texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
+}
+
+
 // ---------- Formatação ----------
 // 2.45 -> "2,5"
 function formatarNumero(valor, casas) {
