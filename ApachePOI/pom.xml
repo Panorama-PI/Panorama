@@ -71,7 +71,7 @@
               </filters>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>com.school.sptech.Main</mainClass>
+                  <mainClass>school.sptech.Main</mainClass>
                 </transformer>
               </transformers>
             </configuration>

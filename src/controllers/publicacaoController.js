@@ -11,8 +11,8 @@ function buscarPublicacoes(req, res, next) { // <-- Adicionado 'next'
     if (!Number.isSafeInteger(Number(idEmpresa)) || Number(idEmpresa) <= 0) {
         // Erro 400 substituído
         return next(new BadRequestError("O parametro 'idEmpresa' é obrigatorio e não pode estar vazio"));
-    } 
-    
+    }
+
     if (!Number.isSafeInteger(idProdutor) || idProdutor <= 0) {
         return next(new BadRequestError("O ID do produtor é obrigatório e deve ser válido."));
     }
@@ -69,8 +69,8 @@ function buscarPublicacoesAnotacoes(req, res, next) { // <-- Adicionado 'next'
     if (!id) {
         // Erro 400 substituído
         return next(new BadRequestError("O parametro 'id' é obrigatorio e não pode estar vazio"));
-    } 
-    
+    }
+
     publicacaoModel.buscarPublicacoesAnotacoes(id)
         .then((resultado) => {
             if (resultado.length > 0) {
@@ -138,9 +138,134 @@ function buscarRoteiristas(req, res, next) { // <-- Adicionado 'next'
         });
 }
 
+function obterIdProdutorNotificacao(req) {
+    const idProdutor = Number(req.params.idProdutor);
+    if (!Number.isSafeInteger(idProdutor) || idProdutor <= 0) {
+        throw new BadRequestError("O ID do produtor é inválido.");
+    }
+    return idProdutor;
+}
+
+function buscarNotificacaoProdutor(req, res, next) {
+    try {
+        const idProdutor = obterIdProdutorNotificacao(req);
+
+        publicacaoModel.buscarNotificacaoProdutor(idProdutor)
+            .then((resultado) => {
+                if (!resultado.length) {
+                    return next(new NotFoundError("Produtor não encontrado."));
+                }
+
+                const dados = resultado[0];
+
+                return res.status(200).json({
+                    sucesso: true,
+                    notificacao: Number(dados.notificacao) === 1,
+                    preferencias: {
+                        horario_inicio: dados.horario_inicio,
+                        horario_fim: dados.horario_fim,
+                        dia_resumo_semanal: dados.dia_resumo_semanal
+                    }
+                });
+            })
+            .catch(next);
+    } catch (erro) {
+        next(erro);
+    }
+}
+
+function atualizarNotificacaoProdutor(req, res, next) {
+    try {
+        const idProdutor = obterIdProdutorNotificacao(req);
+        const corpo = req.body || {};
+
+        const temAtivo = Object.prototype.hasOwnProperty.call(corpo, "ativo");
+        const temHorarios =
+            Object.prototype.hasOwnProperty.call(corpo, "horario_inicio") ||
+            Object.prototype.hasOwnProperty.call(corpo, "horario_fim");
+        const temDia = Object.prototype.hasOwnProperty.call(corpo, "dia_resumo_semanal");
+
+        const quantidadePreferencias = [temAtivo, temHorarios, temDia]
+            .filter(Boolean).length;
+
+        if (quantidadePreferencias !== 1) {
+            throw new BadRequestError(
+                "Informe apenas uma preferência para atualizar."
+            );
+        }
+
+        if (temAtivo && typeof corpo.ativo !== "boolean") {
+            throw new BadRequestError(
+                "O campo ativo deve ser verdadeiro ou falso."
+            );
+        }
+
+        if (temHorarios) {
+            const formato = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+            if (
+                typeof corpo.horario_inicio !== "string" ||
+                !formato.test(corpo.horario_inicio) ||
+                typeof corpo.horario_fim !== "string" ||
+                !formato.test(corpo.horario_fim) ||
+                corpo.horario_inicio >= corpo.horario_fim
+            ) {
+                throw new BadRequestError(
+                    "Informe um intervalo de horários válido."
+                );
+            }
+        }
+
+        if (
+            temDia &&
+            (!Number.isInteger(corpo.dia_resumo_semanal) ||
+                corpo.dia_resumo_semanal < 1 ||
+                corpo.dia_resumo_semanal > 7)
+        ) {
+            throw new BadRequestError(
+                "Informe um dia da semana válido."
+            );
+        }
+
+        publicacaoModel.atualizarNotificacaoProdutor(
+            idProdutor,
+            temAtivo ? corpo.ativo : undefined,
+            corpo.horario_inicio,
+            corpo.horario_fim,
+            temDia ? corpo.dia_resumo_semanal : undefined
+        )
+            .then(() => publicacaoModel.buscarNotificacaoProdutor(idProdutor))
+            .then((resultado) => {
+                if (!resultado.length) {
+                    return next(new NotFoundError("Produtor não encontrado."));
+                }
+
+                const dados = resultado[0];
+
+                return res.status(200).json({
+                    sucesso: true,
+                    mensagem: temAtivo
+                        ? "Preferência de notificação atualizada com sucesso."
+                        : "Preferências salvas com sucesso.",
+                    notificacao: Number(dados.notificacao) === 1,
+                    preferencias: {
+                        horario_inicio: dados.horario_inicio,
+                        horario_fim: dados.horario_fim,
+                        dia_resumo_semanal: dados.dia_resumo_semanal
+                    }
+                });
+            })
+            .catch(next);
+    } catch (erro) {
+        next(erro);
+    }
+}
+
 module.exports = {
     buscarPublicacoes,
     salvarAvaliacao,
     buscarPublicacoesAnotacoes,
-    buscarRoteiristas
+    buscarRoteiristas,
+    buscarNotificacaoProdutor,
+    atualizarNotificacaoProdutor
 };

@@ -52,27 +52,45 @@
             
         </section>
 
+   
         <section class="kpi-cards">
+
             <div class="card kpi-card">
                 <p>Gênero Mais Lucrativo Geral</p>
-                <h2>Romance - $ 4,8B</h2>
-                <span id="roi-genero">+28% acima do 2º colocado (Ficção)</span>
+                <h2 id="kpi-lucro-titulo">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="kpi-lucro-valor">&nbsp;</span> <small>de lucro total</small>
+                </span>
+                <span class="comparacao-kpi" id="kpi-lucro-detalhe">&nbsp;</span>
             </div>
+
             <div class="card kpi-card">
                 <p>Gênero com Maior Retorno (ROI)</p>
-                <h2>Terror</h2>
-                <span id="roi-genero">+1,8x acima da média geral da indústria (2,4x)</span>
+                <h2 id="kpi-roi-titulo">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="kpi-roi-valor">&nbsp;</span> <small>de ROI</small>
+                </span>
+                <span class="comparacao-kpi" id="kpi-roi-detalhe">&nbsp;</span>
             </div>
+
             <div class="card kpi-card">
-                <p>Gênero de Maior Risco &nbsp;(ROI &nbsp;<&nbsp; 2,5 x)</p>
-                <h2>Ação</h2>
-                <span id="risco-genero">+15% de risco acima da média global</span>
+                <p>Gênero com Maior Chance de Prejuízo</p>
+                <h2 id="kpi-risco-titulo">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="kpi-risco-valor">&nbsp;</span> <small>dos filmes sem lucro</small>
+                </span>
+                <span class="comparacao-kpi" id="kpi-risco-detalhe">&nbsp;</span>
             </div>
+
             <div class="card kpi-card">
-                <p>Melhor Mês para Lançar filmes</p> 
-                <h2 id="melhor-mes">Dezembro</h2> 
-                <span id="melhor-mes-lucro">+18% de receita vs. Junho</span> 
+                <p>Melhor Mês para Lançar Filmes</p>
+                <h2 id="melhor-mes">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="melhor-mes-valor">&nbsp;</span> <small>de lucro médio</small>
+                </span>
+                <span class="comparacao-kpi" id="melhor-mes-lucro">&nbsp;</span>
             </div>
+
         </section>
 
         <section class="card chart-lucro">
@@ -104,109 +122,292 @@
 </html>
 
 <script>
-    preencherUsuario();
+        preencherUsuario();
 
-    // ATENÇÃO: os valores abaixo ainda estão mockados.
-    // Quando for ligar ao banco, cada gráfico/KPI desta tela usa dados de TODOS os gêneros,
-    // sem filtro. Ver as consultas sugeridas no comentário de cada gráfico.
+    // Os dados vêm da API: GET /dashboards/produtor/geral (views vw_prod_geral_*).
+    // Os gráficos são criados vazios abaixo e preenchidos em carregarDashboard().
+
+
+    // ===== Cores por desempenho (comparado com a média) =====
+    const COR_BARRA_BOA = '#4DA3FF';      // na média ou até 10% abaixo (azul, neutro/positivo)
+    const COR_BARRA_ATENCAO = '#FF9F0A';  // pouco abaixo da média (laranja)
+    const COR_BARRA_RUIM = '#FF453A';     // muito abaixo da média ou valor <= 0 (vermelho)
+    const COR_LINHA_NEUTRA = '#9AA0A6';
+
+    const LIMITE_ATENCAO = 0.9; // valor/média >= 0.9  -> azul
+    const LIMITE_RUIM = 0.6;    // valor/média >= 0.6  -> laranja; abaixo disso -> vermelho
+
+    function corPelaMedia(valor, media) {
+        if (typeof valor !== 'number' || isNaN(valor)) return COR_LINHA_NEUTRA;
+        if (valor <= 0) return COR_BARRA_RUIM;
+        if (!(media > 0)) return COR_BARRA_BOA;
+
+        const razao = valor / media;
+
+        if (razao >= LIMITE_ATENCAO) return COR_BARRA_BOA;
+        if (razao >= LIMITE_RUIM) return COR_BARRA_ATENCAO;
+        return COR_BARRA_RUIM;
+    }
+
+    // Mantém a cor da borda forte e aplica transparência apenas no preenchimento.
+    function corComOpacidade(cor, opacidade) {
+        const hex = cor.replace('#', '');
+        const vermelho = parseInt(hex.substring(0, 2), 16);
+        const verde = parseInt(hex.substring(2, 4), 16);
+        const azul = parseInt(hex.substring(4, 6), 16);
+        return `rgba(${vermelho}, ${verde}, ${azul}, ${opacidade})`;
+    }
+
+    function calcularMedia(valores) {
+        const numeros = valores.filter(function (v) {
+            return typeof v === 'number' && !isNaN(v);
+        });
+
+        if (numeros.length === 0) return null;
+
+        return numeros.reduce(function (a, b) { return a + b; }, 0) / numeros.length;
+    }
+
+    // Informa a média para a linha pontilhada (mesma referência usada nas cores)
+    function definirMedia(chart, media) {
+        if (typeof media === 'number' && isFinite(media)) {
+            chart.options.plugins.pluginMedia = Object.assign({}, chart.options.plugins.pluginMedia, { valor: media });
+        }
+    }
+
+    // Pinta as colunas (ou os pontos, no gráfico de linha) de acordo com a média.
+    // Se a média da API não vier, usa a média dos valores plotados.
+    function colorirPelaMedia(chart, mediaReferencia, ehLinha) {
+        const ds = chart.data.datasets[0];
+        const dados = ds.data || [];
+
+        const media = (typeof mediaReferencia === 'number' && isFinite(mediaReferencia))
+            ? mediaReferencia
+            : calcularMedia(dados);
+
+        const cores = dados.map(function (v) { return corPelaMedia(v, media); });
+
+        if (ehLinha) {
+            ds.borderColor = COR_LINHA_NEUTRA;
+            ds.backgroundColor = corComOpacidade(COR_LINHA_NEUTRA, 0.25);
+            ds.pointBackgroundColor = cores.map(function (cor) {
+                return corComOpacidade(cor, 0.25);
+            });
+            ds.pointBorderColor = cores;
+            ds.pointBorderWidth = 2;
+        } else {
+            ds.backgroundColor = cores.map(function (cor) {
+                return corComOpacidade(cor, 0.25);
+            });
+            ds.borderColor = cores;
+            ds.borderWidth = 2;
+        }
+
+        definirMedia(chart, media);
+
+        chart.update();
+    }
+
+
+    // ===== Ajustes de comportamento (rótulos e eixos) =====
+
+    // Evita números como 0.30000000000000004 nos eixos
+    function arredondar(valor, casas) {
+        return Number(Number(valor).toFixed(casas));
+    }
+
+    // Quebra nomes longos em até N linhas (e corta com "…" se ainda passar do limite)
+    function quebrarRotulo(rotulo, maxCaracteres, maxLinhas) {
+        const texto = String(rotulo);
+
+        if (texto.length <= maxCaracteres) return texto;
+
+        const linhas = [];
+        let atual = '';
+
+        texto.split(' ').forEach(function (palavra) {
+            const tentativa = (atual + ' ' + palavra).trim();
+
+            if (tentativa.length > maxCaracteres && atual) {
+                linhas.push(atual);
+                atual = palavra;
+            } else {
+                atual = tentativa;
+            }
+        });
+
+        if (atual) linhas.push(atual);
+
+        let resultado = linhas.slice(0, maxLinhas);
+
+        if (linhas.length > maxLinhas) {
+            resultado[maxLinhas - 1] += '…';
+        }
+
+        resultado = resultado.map(function (linha) {
+            return linha.length > maxCaracteres ? linha.slice(0, maxCaracteres - 1) + '…' : linha;
+        });
+
+        return resultado.length === 1 ? resultado[0] : resultado;
+    }
+
+    // Callback de tick para eixos de categoria (usa "this" = escala do Chart.js)
+    function rotuloCategoria(maxCaracteres, maxLinhas) {
+        return function (valor) {
+            return quebrarRotulo(this.getLabelForValue(valor), maxCaracteres, maxLinhas);
+        };
+    }
+
 
     // Lucro x Gênero (Quais gêneros estão lucrando mais)
 
     // Plugin de linha de média para todos os gráficos
-const pluginMedia = {
-    id: 'pluginMedia',
+    const SUFIXO_MEDIA = {
+        chartLucroGenero: 'B',
+        chartRoiGenero: 'x',
+        chartTaxaSucesso: '%',
+        chartOrcamentoGenero: 'M',
+        chartPeriodoGeral: 'M'
+    };
 
-    afterDraw(chart) {
+    const pluginMedia = {
+        id: 'pluginMedia',
 
-        const valores = chart.data.datasets[0].data;
+        afterDraw(chart, args, opcoes) {
 
-        if (!valores || valores.length === 0) return;
+            const valores = chart.data.datasets[0].data;
 
-        let soma = 0;
-        let quantidade = 0;
+            if (!valores || valores.length === 0) return;
 
-        for (let i = 0; i < valores.length; i++) {
-            if (typeof valores[i] === 'number') {
-                soma += valores[i];
-                quantidade++;
+            let soma = 0;
+            let quantidade = 0;
+            let menor = Infinity;
+            let indiceMenor = -1;
+
+            for (let i = 0; i < valores.length; i++) {
+                if (typeof valores[i] === 'number' && !isNaN(valores[i])) {
+                    soma += valores[i];
+                    quantidade++;
+
+                    if (valores[i] < menor) {
+                        menor = valores[i];
+                        indiceMenor = i;
+                    }
+                }
             }
+
+            if (quantidade === 0) return;
+
+            // Usa a média vinda da view do banco; se não vier, calcula a dos valores plotados
+            let media = soma / quantidade;
+            if (opcoes && typeof opcoes.valor === 'number' && isFinite(opcoes.valor)) {
+                media = opcoes.valor;
+            }
+
+            const ctx = chart.ctx;
+            const area = chart.chartArea;
+
+            // Identifica a orientação do gráfico
+            const horizontal = chart.config.type === 'bar' &&
+                chart.options.indexAxis === 'y';
+
+            const escala = horizontal ? chart.scales.x : chart.scales.y;
+
+            if (!escala || !area) return;
+
+            // Posição da média no eixo (sem sair da área do gráfico)
+            let posicao = escala.getPixelForValue(media);
+
+            if (horizontal) {
+                posicao = Math.min(Math.max(posicao, area.left), area.right);
+            } else {
+                posicao = Math.min(Math.max(posicao, area.top), area.bottom);
+            }
+
+            // Formatação do valor conforme o gráfico (mais casas quando o valor é pequeno)
+            const sufixo = (opcoes && typeof opcoes.sufixo === 'string')
+                ? opcoes.sufixo
+                : (SUFIXO_MEDIA[chart.canvas.id] || '');
+            const casas = Math.abs(media) < 1 ? 2 : 1;
+            const texto = `Média: ${media.toFixed(casas).replace('.', ',')}${sufixo}`;
+
+            // O texto fica ao lado da menor barra/ponto, onde há espaço livre
+            const meta = chart.getDatasetMeta(0);
+            const elemento = (indiceMenor >= 0 && meta.data[indiceMenor]) ? meta.data[indiceMenor] : null;
+
+            ctx.save();
+
+            // Desenha a linha verde pontilhada
+            ctx.beginPath();
+            ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = '#00C853';
+            ctx.lineWidth = 2;
+
+            if (horizontal) {
+                ctx.moveTo(posicao, area.top);
+                ctx.lineTo(posicao, area.bottom);
+            } else {
+                ctx.moveTo(area.left, posicao);
+                ctx.lineTo(area.right, posicao);
+            }
+
+            ctx.stroke();
+
+            // Escreve o valor da média
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#00C853';
+            ctx.font = 'bold 11px Arial';
+
+            const largura = ctx.measureText(texto).width;
+
+            if (horizontal) {
+
+                let y = elemento ? elemento.y + 4 : area.top + 12;
+                y = Math.min(Math.max(y, area.top + 12), area.bottom - 4);
+
+                // Se o texto não couber à direita da linha, escreve à esquerda dela
+                if (posicao + 5 + largura > area.right) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(texto, posicao - 5, y);
+                } else {
+                    ctx.textAlign = 'left';
+                    ctx.fillText(texto, posicao + 5, y);
+                }
+
+            } else {
+
+                let x = elemento ? elemento.x : area.left + largura / 2 + 5;
+                x = Math.min(Math.max(x, area.left + largura / 2 + 2), area.right - largura / 2 - 2);
+
+                let y = posicao - 6;
+                if (y < area.top + 10) y = posicao + 14;
+
+                ctx.textAlign = 'center';
+                ctx.fillText(texto, x, y);
+
+            }
+
+            ctx.restore();
         }
+    };
 
-        if (quantidade === 0) return;
+    // Registra o plugin globalmente
+    Chart.register(pluginMedia);
 
-        const media = soma / quantidade;
-
-        const ctx = chart.ctx;
-        const area = chart.chartArea;
-
-        // Identifica a orientação do gráfico
-        const horizontal = chart.config.type === 'bar' &&
-            chart.options.indexAxis === 'y';
-
-        // Identifica o valor da média no eixo
-        const posicao = horizontal
-            ? chart.scales.x.getPixelForValue(media)
-            : chart.scales.y.getPixelForValue(media);
-
-        // Formatação do valor conforme o gráfico
-        let sufixo = '';
-
-        if (chart.canvas.id === 'chartLucroGenero') sufixo = 'B';
-        if (chart.canvas.id === 'chartRoiGenero') sufixo = 'x';
-        if (chart.canvas.id === 'chartTaxaSucesso') sufixo = '%';
-        if (chart.canvas.id === 'chartOrcamentoGenero') sufixo = 'M';
-        if (chart.canvas.id === 'chartPeriodoGeral') sufixo = 'M';
-
-        const texto = `Média: ${media.toFixed(1).replace('.', ',')}${sufixo}`;
-
-        ctx.save();
-
-        // Desenha a linha verde pontilhada
-        ctx.beginPath();
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = '#00C853';
-        ctx.lineWidth = 2;
-
-        if (horizontal) {
-            ctx.moveTo(posicao, area.top);
-            ctx.lineTo(posicao, area.bottom);
-        } else {
-            ctx.moveTo(area.left, posicao);
-            ctx.lineTo(area.right, posicao);
-        }
-
-        ctx.stroke();
-
-        // Escreve o valor da média
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#00C853';
-        ctx.font = 'bold 11px Arial';
-
-        if (horizontal) {
-            ctx.textAlign = 'left';
-            ctx.fillText(texto, posicao + 5, area.top + 12);
-        } else {
-            ctx.textAlign = 'left';
-            ctx.fillText(texto, area.left + 5, posicao - 6);
-        }
-
-        ctx.restore();
-    }
-};
-
-// Registra o plugin globalmente
-Chart.register(pluginMedia);
-    
-    new Chart(document.getElementById('chartLucroGenero'), {
+    const graficoLucroGenero = new Chart(document.getElementById('chartLucroGenero'), {
         type: 'bar',
         data: {
-            labels: ['Drama', 'Comédia', 'Romance', 'Ficção', 'Ação', 'Terror'],
+            labels: [],
             datasets: [{
-                data: [2.4, 3.6, 4.8, 4.2, 3.0, 1.8],
-                backgroundColor: COR_ROSA_BARRA,
+                data: [],
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
                 borderRadius: { topLeft: 12, topRight: 12 },
                 borderSkipped: false,
-                barThickness: 50
+                maxBarThickness: 50,
+                barPercentage: 0.8,
+                categoryPercentage: 0.9
             }]
         },
         options: {
@@ -221,22 +422,23 @@ Chart.register(pluginMedia);
                     align: 'top',
                     color: '#FFFFFF',
                     font: { weight: 'bold', size: 20 },
-                    formatter: (value) => `R$ ${value.toFixed(1)}B`
+                    formatter: (value) => typeof value === 'number' ? `R$ ${value.toFixed(1)}B` : ''
                 }
             },
             scales: {
                 y: {
-                    max: 5,
+                    beginAtZero: true,
                     grid: { color: COR_LINHA_GRID },
                     ticks: {
                         color: '#dfdfdf',
-                        callback: (value) => value === 0 ? '0' : `$ ${value}B`,
-                        font: {size: 18} 
+                        callback: (value) => value === 0 ? '0' : `$ ${arredondar(value, 2)}B`,
+                        maxTicksLimit: 6,
+                        font: {size: 18}
                     }
                 },
-                x: { 
+                x: {
                     grid: { display: false },
-                    ticks: { color: '#dfdfdf',font: {size: 18}  }
+                    ticks: { color: '#dfdfdf', font: {size: 18} }
                 }
             }
         }
@@ -248,17 +450,22 @@ Chart.register(pluginMedia);
     // ROI por gênero (quantas vezes a receita cobre o orçamento)
     // SQL: SELECT genero, SUM(receita) / SUM(orcamento) AS roi
     //      FROM filme WHERE orcamento > 0 GROUP BY genero ORDER BY roi DESC;
-    new Chart(document.getElementById('chartRoiGenero'), {
+    const graficoRoiGenero = new Chart(document.getElementById('chartRoiGenero'), {
         type: 'bar',
         plugins: [pluginRotuloFimBarra(formatarRoi)],
         data: {
-            labels: ['Ação', 'Drama', 'Ficção', 'Comédia', 'Romance', 'Terror'],
+            labels: [],
             datasets: [{
-                data: [1.9, 2.1, 2.4, 2.8, 3.0, 4.2],
-                backgroundColor: COR_ROSA_BARRA,
-                borderRadius: 0,
+                data: [],
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
+                // Cantos arredondados, igual aos outros gráficos
+                borderRadius: { topRight: 12, bottomRight: 12 },
                 borderSkipped: false,
-                barThickness: 20
+                maxBarThickness: 24,
+                barPercentage: 0.7,
+                categoryPercentage: 0.9
             }]
         },
         options: {
@@ -277,16 +484,26 @@ Chart.register(pluginMedia);
             },
             scales: {
                 x: {
-                    max: 5,
+                    beginAtZero: true,
                     grid: { color: COR_LINHA_GRID },
-                    ticks: { stepSize: 1, callback: (val) => `${val}x`,
+                    ticks: {
+                        callback: (val) => `${arredondar(val, 2)}x`,
                         color: '#dfdfdf',
-                        font: {size: 18} 
-                     },
+                        maxRotation: 0,
+                        maxTicksLimit: 6,
+                        font: {size: 18}
+                    },
                     title: { display: true, text: 'ROI: quantas vezes a receita cobre o orçamento (receita ÷ orçamento)', color: '#828282', font: { size: 10 } }
                 },
-                y: { grid: { display: false },
-                    ticks: {color: '#dfdfdf',font: {size: 18} }}
+                y: {
+                    grid: { display: false },
+                    ticks: {
+                        color: '#dfdfdf',
+                        font: {size: 18},
+                        autoSkip: false,
+                        callback: rotuloCategoria(16, 2)
+                    }
+                }
             }
         }
     });
@@ -295,18 +512,22 @@ Chart.register(pluginMedia);
     // % de filmes que deram lucro, por gênero (mede risco)
     // SQL: SELECT genero, ROUND(100 * SUM(receita > orcamento) / COUNT(*), 1) AS pct_lucro
     //      FROM filme WHERE orcamento > 0 GROUP BY genero ORDER BY pct_lucro DESC;
-     const formatarPorcentagem = (valor) => `${valor.toFixed(1).replace('.', ',')}%`;
-    new Chart(document.getElementById('chartTaxaSucesso'), {
+    const formatarPorcentagem = (valor) => `${valor.toFixed(1).replace('.', ',')}%`;
+    const graficoTaxaSucesso = new Chart(document.getElementById('chartTaxaSucesso'), {
         type: 'bar',
-        plugins:[pluginRotuloFimBarra(formatarPorcentagem)],
+        plugins: [pluginRotuloFimBarra(formatarPorcentagem)],
         data: {
-            labels: ['Ação', 'Drama', 'Ficção', 'Comédia', 'Romance', 'Terror'],
+            labels: [],
             datasets: [{
-                data: [55, 58, 61, 64, 67, 72],
-                backgroundColor: COR_ROSA_BARRA,
+                data: [],
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
                 borderRadius: 50,
                 borderSkipped: false,
-                barThickness: 20
+                maxBarThickness: 24,
+                barPercentage: 0.7,
+                categoryPercentage: 0.9
             }]
         },
         options: {
@@ -320,16 +541,26 @@ Chart.register(pluginMedia);
             },
             scales: {
                 x: {
+                    min: 0,
                     max: 100,
                     grid: { color: COR_LINHA_GRID },
-                    ticks: { stepSize: 20, callback: (val) => `${val}%`,
-                             color: '#dfdfdf',
-                             font: {size: 18} 
-                     },
-                   
+                    ticks: {
+                        stepSize: 20,
+                        callback: (val) => `${val}%`,
+                        color: '#dfdfdf',
+                        maxRotation: 0,
+                        font: {size: 18}
+                    }
                 },
-                y: { grid: { display: false },
-                    ticks: {color: '#dfdfdf',font: {size: 18} } }
+                y: {
+                    grid: { display: false },
+                    ticks: {
+                        color: '#dfdfdf',
+                        font: {size: 18},
+                        autoSkip: false,
+                        callback: rotuloCategoria(16, 2)
+                    }
+                }
             }
         }
     });
@@ -338,18 +569,22 @@ Chart.register(pluginMedia);
     // Orçamento médio por gênero (quanto é preciso investir para entrar no gênero)
     // SQL: SELECT genero, AVG(orcamento) / 1000000 AS orcamento_medio_mi
     //      FROM filme WHERE orcamento > 0 GROUP BY genero;
-    new Chart(document.getElementById('chartOrcamentoGenero'), {
+    // Obs.: orçamento alto não é "bom" nem "ruim", então este gráfico NÃO usa as cores
+    // verde/laranja/vermelho de desempenho: fica sempre no azul neutro.
+    const graficoOrcamentoGenero = new Chart(document.getElementById('chartOrcamentoGenero'), {
         type: 'bar',
         data: {
-            labels: ['Drama', 'Comédia', 'Romance', 'Ficção', 'Ação', 'Terror'],
+            labels: [],
             datasets: [{
-                data: [22, 28, 25, 70, 85, 12],
-                backgroundColor: 'rgba(255, 107, 107, 0.25)',
-                borderColor: COR_ROSA_BARRA,
+                data: [],
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
                 borderWidth: 2,
-                borderRadius: 8,
+                borderRadius: { topLeft: 12, topRight: 12 },
                 borderSkipped: false,
-                barThickness: 45
+                maxBarThickness: 45,
+                barPercentage: 0.8,
+                categoryPercentage: 0.9
             }]
         },
         options: {
@@ -367,17 +602,19 @@ Chart.register(pluginMedia);
             },
             scales: {
                 y: {
-                    max: 100,
+                    beginAtZero: true,
                     grid: { color: COR_LINHA_GRID },
                     ticks: {
-                        stepSize: 20,
-                        callback: (val) => val === 0 ? '0' : `$ ${val}M`,
+                        callback: (val) => val === 0 ? '0' : `$ ${arredondar(val, 2)}M`,
+                        maxTicksLimit: 6,
                         color: '#dfdfdf',
-                        font: {size: 18} 
+                        font: {size: 18}
                     }
                 },
-                x: { grid: { display: false } ,
-                     ticks: {color: '#dfdfdf', font: {size: 18} }}
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#dfdfdf', font: {size: 18} }
+                }
             }
         }
     });
@@ -386,19 +623,24 @@ Chart.register(pluginMedia);
     // Melhor período de lançamento considerando todos os gêneros
     // SQL: SELECT MONTH(dtLancamento) AS mes, AVG(receita - orcamento) AS lucro_medio
     //      FROM filme WHERE orcamento > 0 GROUP BY mes ORDER BY mes;
-    new Chart(document.getElementById('chartPeriodoGeral'), {
+    const graficoPeriodoGeral = new Chart(document.getElementById('chartPeriodoGeral'), {
         type: 'line',
         data: {
             labels: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
             datasets: [{
-                data: [26, 22, 19, 20 , 27, 33, 25, 21, 23, 29, 35],
-                borderColor: COR_ROSA_BARRA,
-                backgroundColor: COR_ROSA_BARRA,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                pointBackgroundColor: '#FFFFFF',
+                data: [],
+                borderColor: COR_LINHA_NEUTRA,
+                backgroundColor: 'rgba(154, 160, 166, 0.25)',
+                fill: false,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: 'rgba(77, 163, 255, 0.25)',
+                pointBorderColor: COR_BARRA_BOA,
+                pointBorderWidth: 2,
                 borderWidth: 2,
-                tension: 0
+                tension: 0,
+                // Meses sem filme não quebram a linha
+                spanGaps: true
             }]
         },
         options: {
@@ -412,19 +654,155 @@ Chart.register(pluginMedia);
             },
             scales: {
                 y: {
-                    min: 0,
-                    max: 40,
+                    // Começa em 0, mas permite valores negativos aparecerem
+                    suggestedMin: 0,
+                    grace: '10%',
                     grid: { color: COR_LINHA_GRID },
                     ticks: {
-                    
-                        callback: (val) => "$ "+ val + "M",
+                        callback: (val) => "$ " + arredondar(val, 2) + "M",
+                        maxTicksLimit: 6,
                         color: '#dfdfdf',
-                        font: {size: 18} 
+                        font: {size: 18}
                     }
                 },
-                x: { grid: { display: false },
-                ticks:{color: '#dfdfdf', font: {size: 18} } }
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#dfdfdf', font: {size: 18}, autoSkip: false, maxRotation: 0 }
+                }
             }
         }
     });
+
+
+    // ===== Integração com o banco =====
+    function preencherKpis(kpis) {
+        // KPI 1: gênero mais lucrativo
+        var lucro = kpis.generoMaisLucrativo;
+
+        if (lucro === null) {
+            setTexto('kpi-lucro-titulo', 'Sem dados');
+            setTexto('kpi-lucro-valor', '');
+            setTexto('kpi-lucro-detalhe', '');
+        } else {
+            setTexto('kpi-lucro-titulo', traduzirGenero(lucro.genero));
+            setTexto('kpi-lucro-valor', formatarDinheiro(lucro.lucro_total));
+
+            if (lucro.vantagem_pct !== null) {
+                setTexto('kpi-lucro-detalhe', comSinal(lucro.vantagem_pct) + '% acima do 2º colocado (' + traduzirGenero(lucro.segundo_genero) + ')');
+            } else {
+                setTexto('kpi-lucro-detalhe', '');
+            }
+        }
+
+        // KPI 2: gênero com maior ROI
+        var roi = kpis.generoMaiorRoi;
+
+        if (roi === null) {
+            setTexto('kpi-roi-titulo', 'Sem dados');
+            setTexto('kpi-roi-valor', '');
+            setTexto('kpi-roi-detalhe', '');
+        } else {
+            setTexto('kpi-roi-titulo', traduzirGenero(roi.genero));
+            setTexto('kpi-roi-valor', formatarNumero(roi.roi) + 'x');
+            setTexto('kpi-roi-detalhe', comSinal(roi.diferenca, 1) + 'x acima da média geral da indústria (' + formatarNumero(roi.media_geral) + 'x)');
+        }
+
+        // KPI 3: gênero com maior chance de prejuízo
+        var risco = kpis.generoMaiorRisco;
+
+        if (risco === null) {
+            setTexto('kpi-risco-titulo', 'Sem dados');
+            setTexto('kpi-risco-valor', '');
+            setTexto('kpi-risco-detalhe', '');
+        } else {
+            setTexto('kpi-risco-titulo', traduzirGenero(risco.genero));
+            setTexto('kpi-risco-valor', formatarNumero(risco.pct_sem_lucro) + '%');
+                        setTexto('kpi-risco-detalhe', formatarNumero(risco.diferenca_pontos) + '% acima da média dos gêneros (' + formatarNumero(risco.media_pct_sem_lucro) + '%)');
+
+            // Estar acima da média aqui é ruim, então fica vermelho
+            document.getElementById('kpi-risco-valor').style.color = COR_BARRA_RUIM;
+            document.getElementById('kpi-risco-detalhe').style.color = COR_BARRA_RUIM;
+        }
+
+        // KPI 4: melhor mês para lançar
+        var mes = kpis.melhorMes;
+
+        if (mes === null) {
+            setTexto('melhor-mes', 'Sem dados');
+            setTexto('melhor-mes-valor', '');
+            setTexto('melhor-mes-lucro', '');
+        } else {
+            setTexto('melhor-mes', mes.nome_mes);
+            setTexto('melhor-mes-valor', formatarDinheiro(mes.lucro_medio));
+
+            if (mes.vantagem_pct !== null) {
+                setTexto('melhor-mes-lucro', comSinal(mes.vantagem_pct) + '% de lucro vs. a média anual');
+            } else {
+                setTexto('melhor-mes-lucro', '');
+            }
+        }
+    }
+
+
+
+    // Os valores chegam em dólar: lucro em bilhões, orçamento e período em milhões.
+    function preencherGraficos(g) {
+        var mediaLucro = pegarMedia(g.lucroGenero, 'media_geral', BILHAO);
+        var mediaRoi = pegarMedia(g.roiGenero, 'media_geral', 1);
+        var mediaTaxa = pegarMedia(g.taxaSucesso, 'media_geral', 1);
+        var mediaOrcamento = pegarMedia(g.orcamentoGenero, 'media_geral', MILHAO);
+        var mediaPeriodo = pegarMedia(g.periodoLucro, 'media_anual', MILHAO);
+
+        atualizarGrafico(graficoLucroGenero,
+            pegarGeneros(g.lucroGenero),
+            pegarNumeros(g.lucroGenero, 'lucro_total', BILHAO),
+            mediaLucro);
+
+        atualizarGrafico(graficoRoiGenero,
+            pegarGeneros(g.roiGenero),
+            pegarNumeros(g.roiGenero, 'roi', 1),
+            mediaRoi);
+
+        atualizarGrafico(graficoTaxaSucesso,
+            pegarGeneros(g.taxaSucesso),
+            pegarNumeros(g.taxaSucesso, 'pct_com_lucro', 1),
+            mediaTaxa);
+
+        atualizarGrafico(graficoOrcamentoGenero,
+            pegarGeneros(g.orcamentoGenero),
+            pegarNumeros(g.orcamentoGenero, 'orcamento_medio', MILHAO),
+            mediaOrcamento);
+
+        atualizarGrafico(graficoPeriodoGeral,
+            ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
+            pegarMeses(g.periodoLucro, 'lucro_medio', MILHAO),
+            mediaPeriodo);
+
+        // Cores de acordo com a média (azul / laranja / vermelho)
+        colorirPelaMedia(graficoLucroGenero, mediaLucro, false);
+        colorirPelaMedia(graficoRoiGenero, mediaRoi, false);
+        colorirPelaMedia(graficoTaxaSucesso, mediaTaxa, false);
+        colorirPelaMedia(graficoPeriodoGeral, mediaPeriodo, true);
+
+        // Orçamento: só a linha de média, sem cores de desempenho
+        definirMedia(graficoOrcamentoGenero, mediaOrcamento);
+        graficoOrcamentoGenero.update();
+    }
+
+    function carregarDashboard() {
+        buscarDados('/dashboards/produtor/geral')
+            .then(function (dados) {
+                preencherKpis(dados.kpis);
+                preencherGraficos(dados.graficos);
+            })
+            .catch(function (erro) {
+                console.error('Erro ao carregar a dashboard do produtor:', erro);
+                setTexto('kpi-lucro-titulo', 'Erro ao carregar');
+                setTexto('kpi-roi-titulo', 'Erro ao carregar');
+                setTexto('kpi-risco-titulo', 'Erro ao carregar');
+                setTexto('melhor-mes', 'Erro ao carregar');
+            });
+    }
+
+    carregarDashboard();
 </script>

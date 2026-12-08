@@ -1,21 +1,36 @@
-# Etapa 1: Build (Maven com OpenJDK 21)
+# Projeto multimódulo Java Mail (Panorama)
+# Build separado para cada container (executar a partir de java-mail/):
+#   docker build --target java-mail-core -t panorama-javamail .
+#   docker build --target cron-job -t panorama-cronjob .
+
+# Etapa 1: Build multimódulo (Maven com OpenJDK 21)
 FROM maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /app
 
-# Copia as definições do Maven e o código-fonte
+# Copia os POMs do projeto pai e de cada módulo
 COPY pom.xml .
-COPY src ./src
+COPY java-mail-core/pom.xml ./java-mail-core/
+COPY cron-job-module/pom.xml ./cron-job-module/
 
-# Compila e empacota o fat/uber JAR ignorando os testes unitários
-RUN mvn clean package -DskipTests
+# Copia o código-fonte de cada módulo
+COPY java-mail-core/src ./java-mail-core/src
+COPY cron-job-module/src ./cron-job-module/src
 
-# Etapa 2: Runtime (Apenas o JRE 21 para uma imagem mais leve e segura)
-FROM eclipse-temurin:21-jre
+# Compila e empacota todos os módulos, gerando os fat JARs em /app/jar
+RUN mkdir -p /app/jar && mvn clean package -DskipTests -B
+
+# Etapa 2a: Runtime do módulo cron-job-module
+FROM eclipse-temurin:21-jre AS cron-job
 WORKDIR /app
 
-# Copia o JAR gerado no estágio anterior
-# (Substitua servico-javamail.jar pelo nome definido na tag <finalName> do seu pom.xml)
+COPY --from=builder /app/jar/servico-cronjob.jar app.jar
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# Etapa 2b: Runtime do módulo java-mail-core (target padrão)
+FROM eclipse-temurin:21-jre AS java-mail-core
+WORKDIR /app
+
 COPY --from=builder /app/jar/servico-javamail.jar app.jar
 
-# Executa o fat JAR diretamente
 ENTRYPOINT ["java", "-jar", "app.jar"]

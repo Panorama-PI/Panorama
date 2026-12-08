@@ -15,7 +15,10 @@ WORKDIR /app
 
 # Copia o JAR gerado no estágio anterior
 # (Substitua servico-javamail.jar pelo nome definido na tag <finalName> do seu pom.xml)
-COPY --from=builder /app/jar/servico-apache-poi.jar app.jar
+COPY --from=builder /app/target/servico-apache-poi.jar app.jar
+
+# A planilha que o importador lê fica na raiz do projeto ApachePOI.
+COPY ["imdb_movies 1.xlsx", "/data/imdb_movies 1.xlsx"]
 
 # Executa o fat JAR diretamente
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

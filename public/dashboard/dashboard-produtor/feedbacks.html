@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-br">
 
@@ -33,177 +34,337 @@
         </div>
 
         <div class="btns-side">
-            <a href="./dashboard-geral.html"><img src="../../assets/icon/chart-icon.png" alt="">Visão Geral</a>
-            <a href="./dashboard-especifica.html"><img src="../../assets/icon/chart-icon.png" alt="">Visão
-                Específica</a>
-            <a href="./pesquisa.html"><img src="../../assets/icon/pesquisa-icon.png" alt=""
-                    id="limpar_pesquisa">Pesquisa</a>
-            <a href="./publicacao.html"><img src="../../assets/icon/publicacao.png" alt="">Publicações</a>
-            <a href="" class="active"><img src="../../assets/icon/mail-icon.png" alt="">Feedbacks</a>
-            <a href="../../index.html"><img src="../../assets/icon/sair-icon.png" alt="">Sair</a>
+            <a href="./dashboard-geral.html">
+                <img src="../../assets/icon/chart-icon.png" alt="">
+                Visão Geral
+            </a>
+
+            <a href="./dashboard-especifica.html">
+                <img src="../../assets/icon/chart-icon.png" alt="">
+                Visão Específica
+            </a>
+
+            <a href="./pesquisa.html">
+                <img src="../../assets/icon/pesquisa-icon.png" alt="" id="limpar_pesquisa">
+                Pesquisa
+            </a>
+
+            <a href="./publicacao.html">
+                <img src="../../assets/icon/publicacao.png" alt="">
+                Publicações
+            </a>
+
+            <a href="" class="active">
+                <img src="../../assets/icon/mail-icon.png" alt="">
+                Feedbacks
+            </a>
+
+            <a href="../../index.html">
+                <img src="../../assets/icon/sair-icon.png" alt="">
+                Sair
+            </a>
         </div>
     </aside>
 
-    <main class="home-feedbacks">
+    <main class="home-feedbacks" id="tela-lista">
 
-        <!-- CABEÇALHO -->
         <header class="feedbacks-header">
             <div class="feedbacks-titulo">
                 <h1>Meus feedbacks</h1>
+
                 <p>
-                    Gerencie os feedbacks enviados aos roteiristas
-                    e acompanhe suas avaliações.
+                    Envie feedbacks aos roteiristas das publicações que você avaliou
+                    com 4 ou 5 estrelas. Acompanhe os feedbacks enviados e edite-os quando necessário.
                 </p>
             </div>
-
-            <button class="feedbacks-btn-principal" id="btn-adicionar" onclick="abrirFormulario()">
-                + Adicionar feedback
-            </button>
         </header>
 
-        <p class="feedbacks-aviso" id="aviso-pagina" hidden></p>
+        <section class="filtros-container">
 
-        <!-- LISTAGEM -->
-        <section id="tela-lista">
+            <div class="filtro-item filtro-pesquisa">
+                <label for="filtro-pesquisa">PESQUISAR</label>
 
-            <div class="feedbacks-lista-topo">
-                <h2>Feedbacks enviados</h2>
-                <span class="feedbacks-contador" id="contador-feedbacks"></span>
+                <input
+                    type="search"
+                    id="filtro-pesquisa"
+                    placeholder="Publicação ou roteirista..."
+                >
             </div>
 
-            <div class="feedbacks-estado" id="estado-vazio" hidden>
-                <h3>Você ainda não enviou feedbacks</h3>
-                <p>
-                    Clique em Adicionar feedback para avaliar
-                    uma publicação de um roteirista.
-                </p>
+            <div class="filtro-item filtro-avaliacao">
+                <label for="filtro-avaliacao">AVALIAÇÃO</label>
+
+                <select id="filtro-avaliacao">
+                    <option value="">Todas</option>
+                    <option value="4">4 estrelas</option>
+                    <option value="5">5 estrelas</option>
+                </select>
             </div>
 
-            <div class="feedbacks-tabela-container" id="container-tabela">
-                <table class="feedbacks-tabela">
-                    <thead>
-                        <tr>
-                            <th>Publicação</th>
-                            <th>Roteirista</th>
-                            <th>Status</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
+            <div class="filtro-item filtro-data-inicial">
+                <label for="filtro-data-inicial">DATA INICIAL</label>
 
-                    <tbody id="lista-feedbacks">
-                        <!-- Preenchido pelo JavaScript -->
-                    </tbody>
-                </table>
+                <input type="date" id="filtro-data-inicial">
             </div>
+
+            <div class="filtro-item filtro-data-final">
+                <label for="filtro-data-final">DATA FINAL</label>
+
+                <input type="date" id="filtro-data-final">
+            </div>
+
+            <div class="filtro-item filtro-semana">
+                <label for="filtro-semana">PERÍODO</label>
+
+                <select id="filtro-semana">
+                    <option value="">Todas as semanas</option>
+                    <option value="1">Última semana</option>
+                    <option value="2">Últimas 2 semanas</option>
+                    <option value="3">Últimas 3 semanas</option>
+                    <option value="4">Últimas 4 semanas</option>
+                </select>
+            </div>
+
+            <button
+                type="button"
+                class="btn-limpar-filtros"
+                id="btn-limpar-filtros"
+            >
+                Limpar filtros
+            </button>
 
         </section>
 
+        <section class="feedbacks-listagem">
 
-        <!-- VISUALIZAÇÃO DETALHADA -->
-        <section id="tela-detalhe" hidden>
+            <div class="feedbacks-abas" role="tablist" aria-label="Categorias de feedback">
 
-            <div class="feedbacks-detalhe-topo">
-                <button class="feedbacks-btn-secundario" onclick="voltarLista()">
-                    ← Voltar para os feedbacks
+                <button
+                    type="button"
+                    class="feedbacks-aba aba-ativa"
+                    id="aba-pendentes"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="painel-pendentes"
+                    onclick="selecionarAba('pendentes')"
+                >
+                    Pendentes
+                    <span class="feedbacks-contador" id="contador-pendentes">0 publicações</span>
                 </button>
-            </div>
 
-            <article class="feedback-detalhe">
-
-                <span class="feedbacks-etiqueta">Feedback enviado</span>
-
-                <h2 id="detalhe-titulo"></h2>
-
-                <dl class="feedback-detalhe-dados">
-                    <div>
-                        <dt>Publicação</dt>
-                        <dd id="detalhe-publicacao"></dd>
-                    </div>
-
-                    <div>
-                        <dt>Roteirista</dt>
-                        <dd id="detalhe-roteirista"></dd>
-                    </div>
-
-                    <div>
-                        <dt>Status</dt>
-                        <dd id="detalhe-status"></dd>
-                    </div>
-                </dl>
-
-                <h3 class="feedback-detalhe-conteudo-titulo">
-                    Conteúdo do feedback
-                </h3>
-
-                <p class="feedback-detalhe-texto" id="detalhe-texto"></p>
-
-            </article>
-
-        </section>
-
-        <!-- FORMULÁRIO DE ADICIONAR / EDITAR -->
-        <section id="tela-formulario" hidden>
-
-            <div class="feedbacks-detalhe-topo">
-                <button class="feedbacks-btn-secundario" onclick="voltarLista()">
-                    ← Voltar para os feedbacks
+                <button
+                    type="button"
+                    class="feedbacks-aba"
+                    id="aba-enviados"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="painel-enviados"
+                    onclick="selecionarAba('enviados')"
+                >
+                    Enviados
+                    <span class="feedbacks-contador" id="contador-enviados">0 publicações</span>
                 </button>
-            </div>
-
-            <div class="feedback-detalhe">
-
-                <h2 id="titulo-formulario">Adicionar novo feedback</h2>
-
-                <div class="feedbacks-campo">
-                    <label for="select-publicacao">Publicação *</label>
-
-                    <select id="select-publicacao">
-                        <option value="">Selecione uma publicação</option>
-                    </select>
-                </div>
-
-                <div class="feedbacks-campo">
-                    <label for="input-feedback">Seu feedback *</label>
-
-                    <textarea id="input-feedback" maxlength="2000"
-                        placeholder="Escreva seu feedback para o roteirista..." oninput="contarCaracteres()"></textarea>
-
-                    <span class="feedbacks-caracteres" id="contador-caracteres">
-                        0 / 2000 caracteres
-                    </span>
-                </div>
-
-                <div class="feedbacks-formulario-botoes">
-                    <button class="feedbacks-btn-secundario" onclick="voltarLista()">
-                        Cancelar
-                    </button>
-
-                    <button class="feedbacks-btn-principal" id="btn-salvar" onclick="salvarFeedback()">
-                        Enviar feedback
-                    </button>
-                </div>
 
             </div>
+
+            <div
+                class="feedbacks-painel"
+                id="painel-pendentes"
+                role="tabpanel"
+                aria-labelledby="aba-pendentes"
+            >
+
+                <div class="feedbacks-estado" id="estado-vazio-pendentes" hidden>
+                    <h3>Nenhum feedback pendente</h3>
+
+                    <p>
+                        Todas as suas publicações elegíveis já receberam feedback
+                        ou você ainda não avaliou publicações com 4 ou 5 estrelas.
+                    </p>
+                </div>
+
+                <div class="feedbacks-cards" id="lista-pendentes"></div>
+
+            </div>
+
+            <div
+                class="feedbacks-painel"
+                id="painel-enviados"
+                role="tabpanel"
+                aria-labelledby="aba-enviados"
+                hidden
+            >
+
+                <div class="feedbacks-estado" id="estado-vazio-enviados" hidden>
+                    <h3>Nenhum feedback enviado</h3>
+
+                    <p>
+                        Os feedbacks que você enviar aos roteiristas aparecerão aqui.
+                    </p>
+                </div>
+
+                <div class="feedbacks-cards" id="lista-enviados"></div>
+
+            </div>
+
         </section>
 
     </main>
+
+    <main class="home-feedbacks" id="tela-detalhe" hidden>
+
+        <div class="feedbacks-detalhe-topo">
+            <button
+                type="button"
+                class="feedbacks-btn-secundario"
+                onclick="voltarLista()"
+            >
+                ← Voltar para os feedbacks
+            </button>
+        </div>
+
+        <article class="feedback-detalhe">
+
+            <span class="feedbacks-etiqueta">Feedback enviado</span>
+
+            <h2 id="detalhe-titulo"></h2>
+
+            <dl class="feedback-detalhe-dados">
+
+                <div>
+                    <dt>Publicação</dt>
+                    <dd id="detalhe-publicacao"></dd>
+                </div>
+
+                <div>
+                    <dt>Roteirista</dt>
+                    <dd id="detalhe-roteirista"></dd>
+                </div>
+
+                <div>
+                    <dt>Sua avaliação</dt>
+                    <dd id="detalhe-nota"></dd>
+                </div>
+
+                <div>
+                    <dt>Status</dt>
+                    <dd id="detalhe-status"></dd>
+                </div>
+
+            </dl>
+
+            <h3 class="feedback-detalhe-conteudo-titulo">
+                Conteúdo do feedback
+            </h3>
+
+            <p class="feedback-detalhe-texto" id="detalhe-texto"></p>
+
+        </article>
+
+    </main>
+
+    <main class="home-feedbacks" id="tela-formulario" hidden>
+
+        <div class="feedbacks-detalhe-topo">
+            <button
+                type="button"
+                class="feedbacks-btn-secundario"
+                onclick="voltarLista()"
+            >
+                ← Voltar para os feedbacks
+            </button>
+        </div>
+
+        <div class="feedback-detalhe">
+
+            <h2 id="titulo-formulario">Adicionar novo feedback</h2>
+
+            <div class="feedbacks-campo">
+                <label for="select-publicacao">Publicação *</label>
+
+                <select id="select-publicacao">
+                    <option value="">Selecione uma publicação</option>
+                </select>
+            </div>
+
+            <div class="feedbacks-campo">
+                <label for="input-feedback">Seu feedback *</label>
+
+                <textarea
+                    id="input-feedback"
+                    maxlength="2000"
+                    placeholder="Escreva seu feedback para o roteirista..."
+                    oninput="contarCaracteres()"
+                ></textarea>
+
+                <span class="feedbacks-caracteres" id="contador-caracteres">
+                    0 / 2000 caracteres
+                </span>
+            </div>
+
+            <div class="feedbacks-formulario-botoes">
+
+                <button
+                    type="button"
+                    class="feedbacks-btn-secundario"
+                    onclick="voltarLista()"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="feedbacks-btn-principal"
+                    id="btn-salvar"
+                    onclick="salvarFeedback()"
+                >
+                    Enviar feedback
+                </button>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <div class="modal-exclusao" id="modal-exclusao" hidden>
+        <div
+            class="modal-exclusao-conteudo"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-exclusao-titulo"
+            aria-describedby="modal-exclusao-descricao"
+        >
+            <div class="modal-exclusao-icone">!</div>
+
+            <h2 id="modal-exclusao-titulo">Excluir feedback?</h2>
+
+            <p id="modal-exclusao-descricao">
+                Tem certeza de que deseja excluir este feedback? Essa ação não poderá ser desfeita.
+            </p>
+
+            <div class="modal-exclusao-acoes">
+                <button
+                    type="button"
+                    class="feedbacks-btn-secundario"
+                    id="btn-cancelar-exclusao"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="feedbacks-btn-excluir"
+                    id="btn-confirmar-exclusao"
+                >
+                    Excluir feedback
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script src="../../js/feedbacks-produtor.js"></script>
 
 </body>
 
 </html>
-<script>
-    // function preencherUsuario() {
-    //     document.getElementById("a_usuario").textContent =
-    //         sessionStorage.NOME_USUARIO || "Usuário";
-
-    //     document.getElementById("c_email").textContent =
-    //         sessionStorage.EMAIL_USUARIO || "";
-
-    //     document.getElementById("b_cargo").textContent =
-    //         ehProdutor ? "Produtor" : "Roteirista";
-    // }
-
-    // preencherUsuario()
-</script>

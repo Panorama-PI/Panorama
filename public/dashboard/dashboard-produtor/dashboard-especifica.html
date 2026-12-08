@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panorama | Visão Específica</title>
 
-    <link rel="stylesheet" href="./../../css/dashboard.css">
+    <link rel="stylesheet" href="../../css/dashboard.css">
     <script src="../../js/sessao.js"></script>
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -51,39 +51,43 @@
             <label for="select_genero">
                 Gênero selecionado:
 
-                <select id="select_genero">
-                    <option value="Ficção Científica">Ficção Científica</option>
-                    <option value="Romance">Romance</option>
-                    <option value="Aventura">Aventura</option>
-                    <option value="Drama">Drama</option>
-                    <option value="Comédia">Comédia</option>
-                    <option value="Ação">Ação</option>
-                    <option value="Terror">Terror</option>
-                </select>
+                <select id="select_genero"></select>
             </label>
 
         </section>
 
+       
         <section class="kpi-cards">
 
             <div class="card kpi-card">
                 <p>País Mais Lucrativo</p>
-                <h2>Estados Unidos</h2>
-                <span id="lucro-pais">Representa 54% do lucro total do gênero</span>
+                <h2 id="kpi-pais-titulo">Carregando...</h2>
+                <span class="valor-kpi" id="kpi-pais-valor">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-pais-detalhe">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Ator com Mais Aparições em Filmes Lucrativos</p>
-                <h2>Robert Downey Jr</h2>
-                <span id="lucro-pais">20 aparições <br>+4 aparições que o 2º colocado Leonardo DiCaprio</span>
+                <h2 id="kpi-ator-titulo">Carregando...</h2>
+                <span class="valor-kpi" id="kpi-ator-detalhe">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-ator-detalhe2">&nbsp;</span>
             </div>
 
             <div class="card kpi-card">
                 <p>Período de Pico de Lucro</p>
-                <h2>Junho a Agosto</h2>
-                <span id="lucro-pais">+42% superior aos meses de baixa</span>
+                <h2 id="kpi-periodo-titulo">Carregando...</h2>
+                <span class="valor-kpi" id="kpi-periodo-valor">&nbsp;</span>
+                <span class="comparacao-kpi" id="kpi-periodo-detalhe">&nbsp;</span>
             </div>
 
+             <div class="card kpi-card">
+                <p>Taxa de Sucesso do Gênero</p>
+                <h2 id="kpi-taxa-titulo">Carregando...</h2>
+                <span class="valor-kpi">
+                    <span id="kpi-taxa-valor">&nbsp;</span> <small>dos filmes deram lucro</small>
+                </span>
+                <span class="comparacao-kpi" id="kpi-taxa-detalhe">&nbsp;</span>
+            </div>
         </section>
 
         <section class="charts">
@@ -122,12 +126,154 @@
 
     const selectGenero = document.getElementById('select_genero');
 
-    // ATENÇÃO: os valores abaixo ainda estão mockados.
-    // Todos os gráficos desta tela são FILTRADOS pelo gênero escolhido no select.
-    // Nas consultas, troque 'Ação' pelo gênero escolhido. No backend, use parâmetro (?)
-    // em vez de concatenar o texto: genero LIKE CONCAT('%', ?, '%')
-    // (a coluna genero pode guardar mais de um gênero no mesmo texto, por isso o LIKE).
-    // Lucro = receita - orcamento.
+    function preencherSelectGeneros() {
+        selectGenero.innerHTML = '';
+
+        Object.keys(GENEROS_PT).forEach(function (generoIngles) {
+            const option = document.createElement('option');
+            option.value = generoIngles;
+            option.textContent = GENEROS_PT[generoIngles];
+            selectGenero.appendChild(option);
+        });
+    }
+
+    preencherSelectGeneros();
+
+    // Texto exibido no select (português); o value é o nome do gênero no banco (inglês)
+    function nomeGeneroSelecionado() {
+        return selectGenero.options[selectGenero.selectedIndex].text;
+    }
+
+    // Os dados vêm da API: GET /dashboards/produtor/especifica?genero=<nome no banco>
+    // (views vw_prod_esp_*). Todos os gráficos e KPIs são filtrados pelo gênero do select.
+    // Os gráficos são criados vazios abaixo e preenchidos em carregarGenero().
+
+
+    // ===== Cores por desempenho (comparado com a média) =====
+    const COR_BARRA_BOA = '#4DA3FF';      // na média ou até 10% abaixo (azul, neutro/positivo)
+    const COR_BARRA_ATENCAO = '#FF9F0A';  // pouco abaixo da média (laranja)
+    const COR_BARRA_RUIM = '#FF453A';     // muito abaixo da média ou lucro <= 0 (vermelho)
+    const COR_LINHA_NEUTRA = '#9AA0A6';
+
+    const LIMITE_ATENCAO = 0.9; // valor/média >= 0.9  -> azul
+    const LIMITE_RUIM = 0.6;    // valor/média >= 0.6  -> laranja; abaixo disso -> vermelho
+
+    function corPelaMedia(valor, media) {
+        if (typeof valor !== 'number' || isNaN(valor)) return COR_LINHA_NEUTRA;
+        if (valor <= 0) return COR_BARRA_RUIM;
+        if (!(media > 0)) return COR_BARRA_BOA;
+
+        const razao = valor / media;
+
+        if (razao >= LIMITE_ATENCAO) return COR_BARRA_BOA;
+        if (razao >= LIMITE_RUIM) return COR_BARRA_ATENCAO;
+        return COR_BARRA_RUIM;
+    }
+
+    // Mantém a cor da borda forte e aplica transparência apenas no preenchimento.
+    function corComOpacidade(cor, opacidade) {
+        const hex = cor.replace('#', '');
+        const vermelho = parseInt(hex.substring(0, 2), 16);
+        const verde = parseInt(hex.substring(2, 4), 16);
+        const azul = parseInt(hex.substring(4, 6), 16);
+        return `rgba(${vermelho}, ${verde}, ${azul}, ${opacidade})`;
+    }
+
+    function calcularMedia(valores) {
+        const numeros = valores.filter(function (v) {
+            return typeof v === 'number' && !isNaN(v);
+        });
+
+        if (numeros.length === 0) return null;
+
+        return numeros.reduce(function (a, b) { return a + b; }, 0) / numeros.length;
+    }
+
+    // Pinta as colunas (ou os pontos, no gráfico de linha) de acordo com a média
+    // e informa a mesma média para a linha pontilhada, para cor e linha nunca divergirem.
+    // Se a média da API não vier, usa a média dos valores plotados.
+    function colorirPelaMedia(chart, mediaReferencia, ehLinha) {
+        const ds = chart.data.datasets[0];
+        const dados = ds.data || [];
+
+        const media = (typeof mediaReferencia === 'number' && isFinite(mediaReferencia))
+            ? mediaReferencia
+            : calcularMedia(dados);
+
+        const cores = dados.map(function (v) { return corPelaMedia(v, media); });
+
+        if (ehLinha) {
+            ds.borderColor = COR_LINHA_NEUTRA;
+            ds.backgroundColor = corComOpacidade(COR_LINHA_NEUTRA, 0.25);
+            ds.pointBackgroundColor = cores.map(function (cor) {
+                return corComOpacidade(cor, 0.25);
+            });
+            ds.pointBorderColor = cores;
+            ds.pointBorderWidth = 2;
+        } else {
+            ds.backgroundColor = cores.map(function (cor) {
+                return corComOpacidade(cor, 0.25);
+            });
+            ds.borderColor = cores;
+            ds.borderWidth = 2;
+        }
+
+        if (media !== null) {
+            chart.options.plugins.pluginMedia = Object.assign({}, chart.options.plugins.pluginMedia, { valor: media });
+        }
+
+        chart.update();
+    }
+
+
+    // ===== Ajustes de comportamento (rótulos e eixos) =====
+
+    // Evita números como 0.30000000000000004 nos eixos
+    function arredondar(valor, casas) {
+        return Number(Number(valor).toFixed(casas));
+    }
+
+    // Quebra nomes longos em até N linhas (e corta com "…" se ainda passar do limite)
+    function quebrarRotulo(rotulo, maxCaracteres, maxLinhas) {
+        const texto = String(rotulo);
+
+        if (texto.length <= maxCaracteres) return texto;
+
+        const linhas = [];
+        let atual = '';
+
+        texto.split(' ').forEach(function (palavra) {
+            const tentativa = (atual + ' ' + palavra).trim();
+
+            if (tentativa.length > maxCaracteres && atual) {
+                linhas.push(atual);
+                atual = palavra;
+            } else {
+                atual = tentativa;
+            }
+        });
+
+        if (atual) linhas.push(atual);
+
+        let resultado = linhas.slice(0, maxLinhas);
+
+        if (linhas.length > maxLinhas) {
+            resultado[maxLinhas - 1] += '…';
+        }
+
+        resultado = resultado.map(function (linha) {
+            return linha.length > maxCaracteres ? linha.slice(0, maxCaracteres - 1) + '…' : linha;
+        });
+
+        return resultado.length === 1 ? resultado[0] : resultado;
+    }
+
+    // Callback de tick para eixos de categoria (usa "this" = escala do Chart.js)
+    function rotuloCategoria(maxCaracteres, maxLinhas) {
+        return function (valor) {
+            return quebrarRotulo(this.getLabelForValue(valor), maxCaracteres, maxLinhas);
+        };
+    }
 
 
     // País de origem x Lucro (Em quais países o gênero escolhido mais lucra - Top 5)
@@ -139,12 +285,19 @@
     // ao montar os dados. Se paisOrigem vier como sigla (ex.: US), traduzir para o nome no JS.
 
 
-    // Plugin de linha de média
+    // Plugin de linha de média (usado em todos os gráficos desta página)
+    const SUFIXO_MEDIA = {
+        chartPaisLucro: 'B',
+        chartAtoresAparicoes: '',
+        chartPeriodoLucro: 'M',
+        chartAtoresLucro: 'M'
+    };
+
     const pluginMedia = {
 
         id: 'pluginMedia',
 
-        afterDraw(chart) {
+        afterDraw(chart, args, opcoes) {
 
             const valores = chart.data.datasets[0].data;
 
@@ -152,19 +305,30 @@
 
             let soma = 0;
             let quantidade = 0;
+            let menor = Infinity;
+            let indiceMenor = -1;
 
             for (let i = 0; i < valores.length; i++) {
 
-                if (typeof valores[i] === 'number') {
+                if (typeof valores[i] === 'number' && !isNaN(valores[i])) {
                     soma += valores[i];
                     quantidade++;
+
+                    if (valores[i] < menor) {
+                        menor = valores[i];
+                        indiceMenor = i;
+                    }
                 }
 
             }
 
             if (quantidade === 0) return;
 
-            const media = soma / quantidade;
+            // Usa a média vinda da view do banco; se não vier, calcula a dos valores plotados
+            let media = soma / quantidade;
+            if (opcoes && typeof opcoes.valor === 'number' && isFinite(opcoes.valor)) {
+                media = opcoes.valor;
+            }
 
             const ctx = chart.ctx;
             const area = chart.chartArea;
@@ -173,13 +337,29 @@
             const horizontal = chart.config.type === 'bar' &&
                 chart.options.indexAxis === 'y';
 
-            // Identifica a posição da média no eixo
-            const posicao = horizontal
-                ? chart.scales.x.getPixelForValue(media)
-                : chart.scales.y.getPixelForValue(media);
+            const escala = horizontal ? chart.scales.x : chart.scales.y;
 
-            // Formatação do valor da média
-            const texto = `Média: ${media.toFixed(1).replace('.', ',')}B`;
+            if (!escala || !area) return;
+
+            // Posição da média no eixo (sem sair da área do gráfico)
+            let posicao = escala.getPixelForValue(media);
+
+            if (horizontal) {
+                posicao = Math.min(Math.max(posicao, area.left), area.right);
+            } else {
+                posicao = Math.min(Math.max(posicao, area.top), area.bottom);
+            }
+
+            // Texto da média (mais casas quando o valor é pequeno)
+            const sufixo = (opcoes && typeof opcoes.sufixo === 'string')
+                ? opcoes.sufixo
+                : (SUFIXO_MEDIA[chart.canvas.id] || '');
+            const casas = Math.abs(media) < 1 ? 2 : 1;
+            const texto = `Média: ${media.toFixed(casas).replace('.', ',')}${sufixo}`;
+
+            // O texto fica ao lado da menor barra/ponto, onde há espaço livre
+            const meta = chart.getDatasetMeta(0);
+            const elemento = (indiceMenor >= 0 && meta.data[indiceMenor]) ? meta.data[indiceMenor] : null;
 
             ctx.save();
 
@@ -208,15 +388,32 @@
             ctx.fillStyle = '#00C853';
             ctx.font = 'bold 11px Arial';
 
+            const largura = ctx.measureText(texto).width;
+
             if (horizontal) {
 
-                ctx.textAlign = 'left';
-                ctx.fillText(texto, posicao + 5, area.top + 12);
+                let y = elemento ? elemento.y + 4 : area.top + 12;
+                y = Math.min(Math.max(y, area.top + 12), area.bottom - 4);
+
+                // Se o texto não couber à direita da linha, escreve à esquerda dela
+                if (posicao + 5 + largura > area.right) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(texto, posicao - 5, y);
+                } else {
+                    ctx.textAlign = 'left';
+                    ctx.fillText(texto, posicao + 5, y);
+                }
 
             } else {
 
-                ctx.textAlign = 'left';
-                ctx.fillText(texto, area.left + 5, posicao - 6);
+                let x = elemento ? elemento.x : area.left + largura / 2 + 5;
+                x = Math.min(Math.max(x, area.left + largura / 2 + 2), area.right - largura / 2 - 2);
+
+                let y = posicao - 6;
+                if (y < area.top + 10) y = posicao + 14;
+
+                ctx.textAlign = 'center';
+                ctx.fillText(texto, x, y);
 
             }
 
@@ -231,24 +428,26 @@
 
         type: 'bar',
 
-        // Plugin aplicado somente neste gráfico
+        // Plugin aplicado em todos os gráficos desta página
         plugins: [pluginMedia],
 
         data: {
 
-            labels: ['Estados Unidos', 'Reino Unido', 'China', 'França', 'Brasil'],
-
+            labels: [],
             datasets: [{
+                data: [],
 
-                data: [7.2, 5.2, 4.8, 3.2, 2],
-
-                backgroundColor: COR_ROSA_BARRA,
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
 
                 borderRadius: { topRight: 12, bottomRight: 12 },
 
                 borderSkipped: false,
 
-                barThickness: 20
+                maxBarThickness: 28,
+                barPercentage: 0.7,
+                categoryPercentage: 0.9
 
             }]
 
@@ -268,7 +467,7 @@
 
                 title: tituloGrafico('Lucro Total Acumulado por País', true),
 
-                subtitle: subtituloGrafico(selectGenero.value),
+                subtitle: subtituloGrafico(nomeGeneroSelecionado()),
 
                 datalabels: { display: false }
 
@@ -278,15 +477,17 @@
 
                 x: {
 
+                    beginAtZero: true,
+
                     grid: { color: COR_LINHA_GRID },
 
                     ticks: {
 
-                        stepSize: 1,
-
                         color: '#dfdfdf',
+                        callback: (val) => `$ ${arredondar(val, 2)}B`,
 
-                        callback: (val) => `$ ${val}B`,
+                        maxRotation: 0,
+                        maxTicksLimit: 5,
 
                         font: {size: 18}
 
@@ -298,7 +499,12 @@
 
                     grid: { display: false },
 
-                    ticks: { color: '#dfdfdf', font: {size: 18} }
+                    ticks: {
+                        color: '#dfdfdf',
+                        font: {size: 18},
+                        autoSkip: false,
+                        callback: rotuloCategoria(16, 2)
+                    }
 
                 }
 
@@ -328,23 +534,25 @@
 
         type: 'bar',
 
-        plugins: [pluginRotuloFimBarra(formatarAparicoes)],
+        plugins: [pluginRotuloFimBarra(formatarAparicoes), pluginMedia],
 
         data: {
 
-            labels: ['Robert Downey Jr', 'Leonardo DiCaprio', 'Adam Sandler', 'Scarlett Johansson', 'Tom Cruise'],
-
+            labels: [],
             datasets: [{
+                data: [],
 
-                data: [20, 16, 14, 12, 10],
-
-                backgroundColor: COR_ROSA_BARRA,
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
 
                 borderRadius: 12,
 
                 borderSkipped: false,
 
-                barThickness: 16
+                maxBarThickness: 24,
+                barPercentage: 0.7,
+                categoryPercentage: 0.9
 
             }]
 
@@ -358,13 +566,16 @@
 
             maintainAspectRatio: false,
 
+            // Espaço à direita para o número do 1º colocado não ser cortado
+            layout: { padding: { right: 36 } },
+
             plugins: {
 
                 legend: { display: false },
 
                 title: tituloGrafico('Top 5 Atores com Maior Frequência em Filmes Lucrativos', true),
 
-                subtitle: subtituloGrafico(selectGenero.value),
+                subtitle: subtituloGrafico(nomeGeneroSelecionado()),
 
                 datalabels: {
 
@@ -372,7 +583,7 @@
 
                     align: 'right',
 
-                    color: '#FF6B6B',
+                    color: '#FFFFFF',
 
                     font: { weight: 'bold' },
 
@@ -388,9 +599,9 @@
 
                     display: true,
 
-                    ticks: { color: '#dfdfdf', font: {size: 18} },
+                    beginAtZero: true,
 
-                    max: 25
+                    ticks: { color: '#dfdfdf', font: {size: 18}, precision: 0, maxRotation: 0 }
 
                 },
 
@@ -398,7 +609,12 @@
 
                     grid: { display: false },
 
-                    ticks: { color: '#dfdfdf', font: {size: 18} }
+                    ticks: {
+                        color: '#dfdfdf',
+                        font: {size: 18},
+                        autoSkip: false,
+                        callback: rotuloCategoria(16, 2)
+                    }
 
                 }
 
@@ -422,27 +638,36 @@
 
         type: 'line',
 
+        plugins: [pluginMedia],
+
         data: {
 
             labels: ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
 
             datasets: [{
 
-                data: [28, 24, 16, 18, 12, 32, 28, 24, 28, 20, 24, 30],
+                data: [],
 
-                borderColor: COR_ROSA_BARRA,
+                borderColor: COR_LINHA_NEUTRA,
 
-                backgroundColor: COR_ROSA_BARRA,
+                backgroundColor: 'rgba(154, 160, 166, 0.25)',
 
-                pointRadius: 4,
+                pointRadius: 5,
 
-                pointHoverRadius: 6,
+                pointHoverRadius: 7,
 
-                pointBackgroundColor: '#FFFFFF',
+                pointBackgroundColor: 'rgba(77, 163, 255, 0.25)',
+
+                pointBorderColor: COR_BARRA_BOA,
+
+                pointBorderWidth: 2,
 
                 borderWidth: 2,
 
-                tension: 0
+                tension: 0,
+
+                // Meses sem filme não quebram a linha
+                spanGaps: true
 
             }]
 
@@ -460,7 +685,7 @@
 
                 title: tituloGrafico('Janelas Mais Lucrativas de Lançamento do Gênero', true),
 
-                subtitle: subtituloGrafico(selectGenero.value),
+                subtitle: subtituloGrafico(nomeGeneroSelecionado()),
 
                 datalabels: { display: false }
 
@@ -470,15 +695,18 @@
 
                 y: {
 
-                    min: 0,
+                    // Começa em 0, mas permite valores negativos aparecerem
+                    suggestedMin: 0,
 
-                    max: 40,
+                    grace: '10%',
 
                     grid: { color: COR_LINHA_GRID },
 
                     ticks: {
 
-                        callback: (val) => "$ " + val + "M",
+                        callback: (val) => "$ " + arredondar(val, 2) + "M",
+
+                        maxTicksLimit: 6,
 
                         color: '#dfdfdf', font: {size: 18}
 
@@ -490,7 +718,7 @@
 
                     grid: { display: false },
 
-                    ticks: { color: '#dfdfdf', font: {size: 18} }
+                    ticks: { color: '#dfdfdf', font: {size: 18}, autoSkip: false, maxRotation: 0 }
 
                 }
 
@@ -516,21 +744,26 @@
 
         type: 'bar',
 
+        plugins: [pluginMedia],
+
         data: {
 
-            labels: ['Will Smith', 'Leonardo DiCaprio', 'Adam Sandler', 'Scarlett Johansson', 'Tom Cruise'],
-
+            labels: [],
             datasets: [{
+                data: [],
 
-                data: [980, 765, 680, 500, 390],
+                backgroundColor: 'rgba(77, 163, 255, 0.25)',
+                borderColor: COR_BARRA_BOA,
+                borderWidth: 2,
 
-                backgroundColor: COR_ROSA_BARRA,
-
-                borderRadius: 0,
+                // Cantos arredondados no topo, igual aos outros gráficos de colunas
+                borderRadius: { topLeft: 12, topRight: 12 },
 
                 borderSkipped: false,
 
-                barThickness: 45
+                maxBarThickness: 60,
+                barPercentage: 0.75,
+                categoryPercentage: 0.9
 
             }]
 
@@ -548,7 +781,7 @@
 
                 title: tituloGrafico('Top 5 Atores Mais Rentáveis em Bilheteria', true),
 
-                subtitle: subtituloGrafico(selectGenero.value),
+                subtitle: subtituloGrafico(nomeGeneroSelecionado()),
 
                 datalabels: {
 
@@ -558,7 +791,9 @@
 
                     color: '#2B2B2E',
 
-                    font: { weight: 'bold', size: 11 }
+                    font: { weight: 'bold', size: 11 },
+
+                    formatter: (val) => typeof val === 'number' ? arredondar(val, 1) : val
 
                 }
 
@@ -568,18 +803,18 @@
 
                 y: {
 
-                    max: 1000,
+                    beginAtZero: true,
 
                     grid: { color: COR_LINHA_GRID },
 
                     ticks: {
 
-                        stepSize: 200,
+                        callback: (val) => val === 0 ? '0' : `${arredondar(val, 2)}M`,
 
-                        callback: (val) => val === 0 ? '0' : `${val}M`,
+                        maxTicksLimit: 6,
 
-                        color: '#dfdfdf', 
-                        
+                        color: '#dfdfdf',
+
                         font: {size: 18}
 
                     }
@@ -590,7 +825,13 @@
 
                     grid: { display: false },
 
-                    ticks: { color: '#dfdfdf', font: {size: 18} }
+                    ticks: {
+                        color: '#dfdfdf',
+                        font: {size: 18},
+                        autoSkip: false,
+                        maxRotation: 0,
+                        callback: rotuloCategoria(12, 2)
+                    }
 
                 }
 
@@ -602,26 +843,148 @@
 
 
 
-    // Chamada pelo select de gênero.
-    // Por enquanto atualiza o texto do filtro e o subtítulo verde de cada gráfico.
+    // ===== Integração com o banco =====
+    function preencherKpis(kpis) {
+            // KPI 1: país mais lucrativo
+            var pais = kpis.paisMaisLucrativo;
 
-    const graficosFiltrados = [chartPaisLucro, chartAtoresAparicoes, chartPeriodoLucro, chartAtoresLucro];
+            if (pais === null) {
+                setTexto('kpi-pais-titulo', 'Sem dados');
+                setTexto('kpi-pais-valor', '');
+                setTexto('kpi-pais-detalhe', '');
+            } else {
+                setTexto('kpi-pais-titulo', pais.pais);
+                setTexto('kpi-pais-valor', formatarDinheiro(pais.lucro_total));
 
+                if (pais.pct_do_genero !== null && pais.pct_do_genero !== undefined) {
+                    setTexto('kpi-pais-detalhe', 'Representa ' + pais.pct_do_genero + '% do lucro total do gênero');
+                } else {
+                    setTexto('kpi-pais-detalhe', '');
+                }
+            }
 
-    function mudarGenero() {
+            // KPI 2: ator com mais aparições
+            var ator = kpis.atorMaisAparicoes;
 
-        const genero = selectGenero.value;
+            if (ator === null) {
+                setTexto('kpi-ator-titulo', 'Sem dados');
+                setTexto('kpi-ator-detalhe', '');
+                setTexto('kpi-ator-detalhe2', '');
+            } else {
+                setTexto('kpi-ator-titulo', ator.ator);
+                setTexto('kpi-ator-detalhe', ator.aparicoes + ' aparições');
 
-        document.getElementById('genero_escolhido').innerText = `Genero Escolhido: ${genero}`;
+                if (ator.segundo_ator !== null && ator.segundo_ator !== undefined) {
+                    setTexto('kpi-ator-detalhe2', comSinal(ator.diferenca) + ' aparições que o 2º colocado ' + ator.segundo_ator);
+                } else {
+                    setTexto('kpi-ator-detalhe2', '');
+                }
+            }
 
-        graficosFiltrados.forEach(grafico => {
+            // KPI 3: período de pico de lucro
+            var pico = kpis.periodoPico;
 
-            grafico.options.plugins.subtitle.text = genero;
+            if (pico === null) {
+                setTexto('kpi-periodo-titulo', 'Sem dados');
+                setTexto('kpi-periodo-valor', '');
+                setTexto('kpi-periodo-detalhe', '');
+            } else {
+                setTexto('kpi-periodo-titulo', pico.periodo);
+                setTexto('kpi-periodo-valor', formatarDinheiro(pico.lucro_medio_periodo));
 
-            grafico.update();
+                if (pico.vantagem_pct !== null && pico.vantagem_pct !== undefined) {
+                    setTexto('kpi-periodo-detalhe', comSinal(pico.vantagem_pct) + '% acima da média anual do gênero');
+                } else {
+                    setTexto('kpi-periodo-detalhe', '');
+                }
+            }
 
-        });
+            // KPI 4: taxa de sucesso do gênero
+            var taxa = kpis.taxaSucesso;
+            var valorTaxa = document.getElementById('kpi-taxa-valor');
+            var detalheTaxa = document.getElementById('kpi-taxa-detalhe');
 
+            // Volta para a cor do CSS antes de preencher (o gênero anterior pode ter ficado vermelho)
+            valorTaxa.style.color = '';
+            detalheTaxa.style.color = '';
+
+            if (taxa === null) {
+                setTexto('kpi-taxa-titulo', 'Sem dados');
+                setTexto('kpi-taxa-valor', '');
+                setTexto('kpi-taxa-detalhe', '');
+            } else {
+                setTexto('kpi-taxa-titulo', nomeGeneroSelecionado());
+                setTexto('kpi-taxa-valor', formatarNumero(taxa.pct_com_lucro) + '%');
+                setTexto('kpi-taxa-detalhe', comSinal(taxa.diferenca_pontos, 1) + '% vs. a média dos gêneros');
+
+                if (taxa.diferenca_pontos < 0) {
+                    valorTaxa.style.color = COR_BARRA_RUIM;
+                    detalheTaxa.style.color = COR_BARRA_RUIM;
+                }
+            }
+        }
+
+    // Os valores chegam em dólar: país em bilhões, atores e período em milhões.
+    function preencherGraficos(g) {
+        var mediaPais = pegarMedia(g.paisLucro, 'media_top5', BILHAO);
+        var mediaPeriodo = pegarMedia(g.periodoLucro, 'media_anual', MILHAO);
+
+        atualizarGrafico(chartPaisLucro,
+            pegarPaises(g.paisLucro),
+            pegarNumeros(g.paisLucro, 'lucro_total', BILHAO),
+            mediaPais);
+
+        atualizarGrafico(chartAtoresAparicoes,
+            pegarTextos(g.atoresAparicoes, 'ator'),
+            pegarNumeros(g.atoresAparicoes, 'aparicoes', 1),
+            null);
+
+        atualizarGrafico(chartPeriodoLucro,
+            ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'],
+            pegarMeses(g.periodoLucro, 'lucro_medio', MILHAO),
+            mediaPeriodo);
+
+        atualizarGrafico(chartAtoresLucro,
+            pegarTextos(g.atoresLucro, 'ator'),
+            pegarNumeros(g.atoresLucro, 'lucro_total', MILHAO),
+            null);
+
+        // Cores e linha de média de acordo com a mesma referência
+        // (nos gráficos de atores, a média dos 5 plotados)
+        colorirPelaMedia(chartPaisLucro, mediaPais, false);
+        colorirPelaMedia(chartAtoresAparicoes, null, false);
+        colorirPelaMedia(chartPeriodoLucro, mediaPeriodo, true);
+        colorirPelaMedia(chartAtoresLucro, null, false);
     }
 
+    function carregarGenero() {
+        var genero = selectGenero.value;
+
+        // Atualiza o subtítulo de cada gráfico
+        chartPaisLucro.options.plugins.subtitle.text = nomeGeneroSelecionado();
+        chartAtoresAparicoes.options.plugins.subtitle.text = nomeGeneroSelecionado();
+        chartPeriodoLucro.options.plugins.subtitle.text = nomeGeneroSelecionado();
+        chartAtoresLucro.options.plugins.subtitle.text = nomeGeneroSelecionado();
+
+        // Trava o select enquanto carrega, para não misturar respostas de gêneros diferentes
+        selectGenero.disabled = true;
+
+        buscarDados('/dashboards/produtor/especifica?genero=' + encodeURIComponent(genero))
+            .then(function (dados) {
+                preencherKpis(dados.kpis);
+                preencherGraficos(dados.graficos);
+                selectGenero.disabled = false;
+            })
+            .catch(function (erro) {
+                console.error('Erro ao carregar a dashboard específica do produtor:', erro);
+                setTexto('kpi-pais-titulo', 'Erro ao carregar');
+                setTexto('kpi-ator-titulo', 'Erro ao carregar');
+                setTexto('kpi-periodo-titulo', 'Erro ao carregar');
+                setTexto('kpi-taxa-titulo', 'Erro ao carregar');
+                selectGenero.disabled = false;
+            });
+    }
+
+    selectGenero.addEventListener('change', carregarGenero);
+    carregarGenero();
 </script>
