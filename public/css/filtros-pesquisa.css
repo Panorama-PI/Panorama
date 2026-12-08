@@ -160,6 +160,17 @@
     border-bottom: 1px solid #29292E;
 }
 
+.filtro-salvo span {
+    flex: 1;
+    min-width: 180px;
+    overflow-wrap: anywhere;
+}
+
+.filtro-salvo button {
+    min-width: 84px;
+    flex-shrink: 0;
+}
+
 #filtro-bar {
     cursor: pointer;
     color: white;
