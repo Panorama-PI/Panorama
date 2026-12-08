@@ -68,7 +68,10 @@
         </section>
 
         <section id="painel-filtros" class="painel-filtros" style="display: none;">
-            <h3>Filtros avançados</h3>
+            <div class="painel-filtros-topo">
+                <h3>Filtros avançados</h3>
+                <button type="button" class="btn-fechar-filtros" onclick="fecharFiltros()" aria-label="Fechar filtros">&times;</button>
+            </div>
 
             <div class="filtros-grade">
 
@@ -100,7 +103,7 @@
 
                 <div class="campo-filtro">
                     <label for="filtro-pais">País</label>
-                    <input id="filtro-pais" type="text" placeholder="Digite a sigla do País desejado Ex.: US">
+                    <input id="filtro-pais" type="text" placeholder="Digite o nome do pais desejado exemplo: Estados Unidos">
                 </div>
 
                 <div id="filtro-lucro-container" class="campo-filtro">
@@ -140,7 +143,6 @@
                 <button type="button" onclick="aplicarFiltros()">Aplicar filtros</button>
                 <button type="button" onclick="salvarFiltro()">Salvar filtro</button>
                 <button type="button" onclick="listarFiltros()">Meus filtros salvos</button>
-                <button type="button" onclick="fecharFiltros()">Fechar</button>
             </div>
 
             <div id="lista-filtros-salvos"></div>
