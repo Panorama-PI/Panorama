@@ -643,6 +643,11 @@ ALTER TABLE feedback DROP COLUMN avaliacao;
 
 ALTER TABLE usuario
 ADD COLUMN ultimo_resumo_enviado DATE;
+
+ALTER TABLE genero_palavra 
+ADD COLUMN quantidade INT NOT NULL DEFAULT 0;
+
+ALTER TABLE filme DROP COLUMN sinopse;
  
 -- CORRIGIDO (3): aqui havia um SEGUNDO "CREATE OR REPLACE VIEW vw_emails_pendentes"
 -- (a versão ANTIGA, sem horarios e sem avaliacao). Ele sobrescrevia a view nova.
@@ -843,6 +848,12 @@ FROM (
   FROM filme f
   LEFT JOIN pais p ON p.id = f.id_pais
 ) t;
+
+CREATE OR REPLACE VIEW vw_rot_esp_grafico_palavras AS
+SELECT g.nome AS genero, gp.nome AS palavra, gp.quantidade AS ocorrencias
+FROM genero_palavra gp
+INNER JOIN genero g ON g.id = gp.id_genero
+WHERE gp.quantidade > 0;
 
 -- Um registro por filme x gênero (sem duplicidades)
 CREATE OR REPLACE VIEW vw_base_filme_genero_unico AS
