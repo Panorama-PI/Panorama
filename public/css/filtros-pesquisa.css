@@ -12,8 +12,35 @@
     border-radius: 14px;
 }
 
+.painel-filtros-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 18px;
+}
+
 .painel-filtros h3 {
     margin: 0 0 18px;
+}
+
+.painel-filtros-topo h3 {
+    margin: 0;
+}
+
+.btn-fechar-filtros {
+    background: transparent;
+    border: none;
+    color: #A1A1AA;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s ease;
+}
+
+.btn-fechar-filtros:hover {
+    color: #FFFFFF;
 }
 
 /* A grade fica numa div interna porque o JS mexe no display do painel */
@@ -83,7 +110,7 @@
 
 .acoes-filtros {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
     margin-top: 18px;
 }
@@ -319,6 +346,16 @@
 
     .home-pesquisa .table-pesquisa {
         padding: 1rem 0;
+    }
+
+    .painel-filtros .filtros-grade,
+    .painel-filtros .campo-duplo,
+    .acoes-filtros {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-filtros .campo-filtro {
+        grid-column: span 1;
     }
 }
 
