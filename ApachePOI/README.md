@@ -2,6 +2,22 @@
 
 # Exemplo de leitura de arquivos excel utilizando a biblioteca Apache POI
 
+## Importação da planilha do S3
+
+O serviço baixa a planilha configurada no bucket S3 e a lê com o Apache POI. Configure
+`AWS_REGION`, `S3_BUCKET` e `S3_OBJECT_KEY` no `.env.docker`; a chave é o caminho do objeto no
+bucket, sem o prefixo `s3://`.
+
+O AWS SDK usa a cadeia padrão de credenciais. Na EC2, associe à instância uma role IAM com
+permissão `s3:GetObject` para o objeto. Assim, não é necessário gravar chaves AWS no código ou
+na imagem Docker.
+
+Para executar a importação pelo Docker Compose:
+
+```sh
+docker compose --env-file .env.docker --profile import run --rm apachepoi
+```
+
 ## ⚙️ Configuração de Ambiente:
 
 ### Passo a passo da execução:

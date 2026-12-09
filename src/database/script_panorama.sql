@@ -1366,4 +1366,4 @@ SELECT genero, pct_sem_lucro, qtd_filmes
 FROM vw_prod_geral_grafico_pct_lucro_genero
 WHERE qtd_filmes >= 30
 ORDER BY pct_sem_lucro DESC
-LIMIT 1;
+LIMIT 1;g
