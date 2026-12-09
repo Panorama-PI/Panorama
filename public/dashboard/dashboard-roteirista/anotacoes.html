@@ -1,21 +1,24 @@
+ 
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
-    <link rel="shortcut icon" href="../assets/icon/favicon2.ico" type="image/x-icon">
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Panorama | Anotações</title>
 
+    <link rel="shortcut icon" href="../assets/icon/favicon2.ico" type="image/x-icon">
     <link rel="stylesheet" href="../../css/anotacoes.css">
-    <script src="../../js/anotacoes.js"></script>
-    <script src="../js/sessao.js"></script>
-    <script src="./../js/alerta.js"></script>
 
-    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
+    <script src="../../js/sessao.js" defer></script>
+    <script src="../../js/anotacoes.js" defer></script>
 </head>
 
 <body class="body-anotacoes">
@@ -28,24 +31,50 @@
             <h3 id="b_produtor">Roteirista</h3>
             <h4 id="c_email">email@gmail.com</h4>
         </div>
-        <div class="btns-side">
-            <a href="./dashboard-geral.html"><img src="../../assets/icon/chart-icon.png" alt="">Visão Geral</a>
-            <a href="./dashboard-especifica.html"><img src="../../assets/icon/chart-icon.png" alt="">Visão
-                Específica</a>
-            <a href="./anotacoes.html" class="ativo"><img src="../../assets/icon/observacoes-icon.png"
-                    alt="">Anotações</a>
-            <a href="./pesquisa.html"><img src="../../assets/icon/pesquisa-icon.png" alt="">Pesquisa</a>
-            <a href="./publicacoes.html"><img src="../../assets/icon/publicacao.png" alt="">Publicações</a>
-            <a href="./feedbacks.html"><img src="../../assets/icon/mail-icon.png" alt="">Feedbacks</a>
-            <a href="../../index.html"><img src="../../assets/icon/sair-icon.png" alt="">Sair</a>
-        </div>
 
+        <nav class="btns-side" aria-label="Navegação principal">
+            <a href="./dashboard-geral.html">
+                <img src="../../assets/icon/chart-icon.png" alt="">
+                Visão Geral
+            </a>
+
+            <a href="./dashboard-especifica.html">
+                <img src="../../assets/icon/chart-icon.png" alt="">
+                Visão Específica
+            </a>
+
+            <a href="./anotacoes.html" class="ativo" aria-current="page">
+                <img src="../../assets/icon/observacoes-icon.png" alt="">
+                Anotações
+            </a>
+
+            <a href="./pesquisa.html">
+                <img src="../../assets/icon/pesquisa-icon.png" alt="">
+                Pesquisa
+            </a>
+
+            <a href="./publicacoes.html">
+                <img src="../../assets/icon/publicacao.png" alt="">
+                Publicações
+            </a>
+
+            <a href="./feedbacks.html">
+                <img src="../../assets/icon/mail-icon.png" alt="">
+                Feedbacks
+            </a>
+
+            <a href="../../index.html">
+                <img src="../../assets/icon/sair-icon.png" alt="">
+                Sair
+            </a>
+        </nav>
     </aside>
 
     <main class="home-anotacoes">
 
         <header class="anotacoes-header">
             <h1>Minhas anotações</h1>
+
             <p>
                 Organize suas ideias em projetos e desenvolva
                 suas histórias em um só lugar.
@@ -58,58 +87,86 @@
                 <h2>Meus projetos</h2>
 
                 <div class="anotacoes-acoes">
-                    <button type="button" class="anotacoes-btn-secundario" id="abrir-modal-projeto">
-                        <img src="../../assets/icon/pasta-icon.png" alt="" class="icone-pasta">
+                    <button
+                        type="button"
+                        class="anotacoes-btn-secundario"
+                        id="abrir-modal-projeto">
+                        <img
+                            src="../../assets/icon/pasta-icon.png"
+                            alt=""
+                            class="icone-pasta">
                         Criar projeto
                     </button>
 
-                    <button type="button" class="anotacoes-btn-principal" id="abrir-formulario-anotacao">
-                        + Nova anotação
+                    <button
+                        type="button"
+                        class="anotacoes-btn-principal"
+                        id="abrir-formulario-anotacao">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        Nova anotação
                     </button>
                 </div>
             </div>
 
             <div class="anotacoes-tabela-wrap">
-                <table class="anotacoes-tabela">
+                <table class="anotacoes-tabela" aria-label="Lista de projetos">
                     <thead>
                         <tr>
-                            <th>Projeto</th>
-                            <th>Gêneros</th>
-                            <th>Criado em</th>
-                            <th>Anotações</th>
-                            <th>Ações</th>
+                            <th scope="col">Projeto</th>
+                            <th scope="col">Gêneros</th>
+                            <th scope="col">Anotações</th>
+                            <th scope="col">Ações</th>
                         </tr>
                     </thead>
 
-                    <tbody id="lista-projetos-tabela">
-                        <!-- Preenchido pelo JavaScript -->
-                    </tbody>
+                    <tbody id="lista-projetos-tabela"></tbody>
                 </table>
             </div>
+
         </section>
 
-        <section class="anotacoes-detalhes" id="tela-detalhes" hidden>
+        <section
+            class="anotacoes-detalhes"
+            id="tela-detalhes"
+            aria-label="Detalhes do projeto"
+            hidden>
 
             <div class="anotacoes-detalhes-topo">
-                <button type="button" class="anotacoes-btn-secundario" id="voltar-projetos">
-                    ← Voltar aos projetos
+
+                <button
+                    type="button"
+                    class="anotacoes-btn-secundario"
+                    id="voltar-projetos">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    Voltar aos projetos
                 </button>
 
                 <div class="anotacoes-detalhes-titulo">
-                    <h2 id="nome-projeto-ativo">
-                        Nome do projeto
-                    </h2>
+                    <h2 id="nome-projeto-ativo">Nome do projeto</h2>
 
-                    <div class="genero-tags" id="tagsProjetoAtivo"></div>
+                    <div
+                        class="genero-tags"
+                        id="tagsProjetoAtivo"
+                        aria-label="Gêneros do projeto">
+                    </div>
                 </div>
 
-                <button type="button" class="anotacoes-btn-principal" id="nova-anotacao-projeto">
-                    + Nova anotação
+                <button
+                    type="button"
+                    class="anotacoes-btn-principal"
+                    id="nova-anotacao-projeto">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Nova anotação
                 </button>
+
             </div>
 
             <div class="anotacoes-busca">
-                <input type="search" id="busca_nota" placeholder="Buscar anotações...">
+                <input
+                    type="search"
+                    id="busca_nota"
+                    placeholder="Buscar anotações..."
+                    aria-label="Buscar anotações do projeto">
             </div>
 
             <ul class="note-list" id="listaAnotacoes"></ul>
@@ -117,9 +174,17 @@
         </section>
 
     </main>
-    <!-- Modal para criar projeto -->
-    <div class="anotacoes-modal-overlay" id="modal-projeto" aria-hidden="true">
-        <section class="anotacoes-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-projeto">
+
+    <div
+        class="anotacoes-modal-overlay"
+        id="modal-projeto"
+        aria-hidden="true">
+
+        <section
+            class="anotacoes-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-projeto">
 
             <header class="anotacoes-modal-topo">
                 <div>
@@ -127,9 +192,12 @@
                     <h2 id="titulo-modal-projeto">Criar projeto</h2>
                 </div>
 
-                <button type="button" class="anotacoes-modal-fechar" id="fechar-modal-projeto"
+                <button
+                    type="button"
+                    class="anotacoes-modal-fechar"
+                    id="fechar-modal-projeto"
                     aria-label="Fechar modal">
-                    ×
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
 
@@ -139,16 +207,30 @@
 
                 <div class="anotacoes-campo">
                     <label for="projeto_nome">Nome do projeto</label>
-                    <input type="text" id="projeto_nome" name="nome" maxlength="50"
-                        placeholder="Ex.: Meu roteiro de suspense" required>
+
+                    <input
+                        type="text"
+                        id="projeto_nome"
+                        name="nome"
+                        maxlength="50"
+                        placeholder="Ex.: Meu roteiro de suspense"
+                        required>
                 </div>
+
                 <div class="anotacoes-campo">
                     <label for="selectGenero">Gêneros</label>
 
-                    <div class="genero-tags genero-tags-form" id="tagsGeneroForm"></div>
+                    <div
+                        class="genero-tags genero-tags-form"
+                        id="tagsGeneroForm"
+                        aria-label="Gêneros selecionados">
+                    </div>
 
-                    <select id="selectGenero" onchange="adicionarGenero()">
-                        <option value=""> Adicionar gênero</option>
+                    <select
+                        id="selectGenero"
+                        aria-label="Adicionar gênero"
+                        onchange="adicionarGenero()">
+                        <option value="">Adicionar gênero</option>
                     </select>
 
                     <small class="anotacoes-dica" id="dicaGenero">
@@ -157,11 +239,19 @@
                 </div>
 
                 <footer class="anotacoes-modal-acoes">
-                    <button type="button" class="anotacoes-btn-secundario" id="cancelar-projeto">
+                    <button
+                        type="button"
+                        class="anotacoes-btn-secundario"
+                        id="cancelar-projeto">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         Cancelar
                     </button>
 
-                    <button type="submit" class="anotacoes-btn-principal" id="salvar-projeto">
+                    <button
+                        type="submit"
+                        class="anotacoes-btn-principal"
+                        id="salvar-projeto">
+                        <i class="fa-solid fa-folder-plus" aria-hidden="true"></i>
                         Criar projeto
                     </button>
                 </footer>
@@ -170,9 +260,16 @@
         </section>
     </div>
 
-    <div class="anotacoes-modal-overlay" id="formulario-anotacao" aria-hidden="true">
+    <div
+        class="anotacoes-modal-overlay"
+        id="formulario-anotacao"
+        aria-hidden="true">
 
-        <section class="anotacoes-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-formulario">
+        <section
+            class="anotacoes-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-formulario">
 
             <header class="anotacoes-modal-topo">
                 <div>
@@ -180,9 +277,12 @@
                     <h2 id="titulo-formulario">Nova anotação</h2>
                 </div>
 
-                <button type="button" class="anotacoes-modal-fechar" id="fechar-formulario"
+                <button
+                    type="button"
+                    class="anotacoes-modal-fechar"
+                    id="fechar-formulario"
                     aria-label="Fechar formulário">
-                    ×
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
 
@@ -192,28 +292,51 @@
 
                 <div class="anotacoes-campo">
                     <label for="selectProjeto">Projeto</label>
-                    <select id="selectProjeto" name="projeto_id" required>
+
+                    <select
+                        id="selectProjeto"
+                        name="projeto_id"
+                        required>
                     </select>
                 </div>
 
                 <div class="anotacoes-campo">
                     <label for="nota_titulo">Título</label>
-                    <input type="text" id="nota_titulo" name="titulo" maxlength="150"
-                        placeholder="Ex.: Ideia de novo projeto" required>
+
+                    <input
+                        type="text"
+                        id="nota_titulo"
+                        name="titulo"
+                        maxlength="150"
+                        placeholder="Ex.: Ideia de novo projeto"
+                        required>
                 </div>
 
                 <div class="anotacoes-campo">
                     <label for="nota_texto">Anotação</label>
-                    <textarea id="nota_texto" name="anotacao" rows="8" placeholder="Escreva aqui sua anotação..."
+
+                    <textarea
+                        id="nota_texto"
+                        name="anotacao"
+                        rows="8"
+                        placeholder="Escreva aqui sua anotação..."
                         required></textarea>
                 </div>
 
                 <footer class="anotacoes-modal-acoes">
-                    <button type="button" class="anotacoes-btn-secundario" id="cancelar-anotacao">
+                    <button
+                        type="button"
+                        class="anotacoes-btn-secundario"
+                        id="cancelar-anotacao">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         Cancelar
                     </button>
 
-                    <button type="submit" class="anotacoes-btn-principal" id="salvar-anotacao">
+                    <button
+                        type="submit"
+                        class="anotacoes-btn-principal"
+                        id="salvar-anotacao">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
                         Salvar anotação
                     </button>
                 </footer>
@@ -222,4 +345,5 @@
         </section>
     </div>
 
+</body>
 </html>
