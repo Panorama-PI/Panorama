@@ -1,6 +1,3 @@
-/* =========================================
-   ANOTAÇÕES — PANORAMA
-   ========================================= */
 
 :root {
     --cor-fundo-escuro: #0B0B0C;
@@ -35,23 +32,18 @@ body.body-anotacoes {
     font-family: 'Barlow', sans-serif;
 }
 
-/* Sidebar */
-
 .aside-left {
     position: fixed;
     top: 0;
     left: 0;
     z-index: 100;
-
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
     align-items: center;
-
     width: var(--largura-sidebar);
     height: 100vh;
     overflow-y: auto;
-
     border-right: 2px solid var(--cor-borda-card);
     background: var(--cor-fundo-side);
 }
@@ -66,7 +58,6 @@ body.body-anotacoes {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-
     max-width: 100%;
     padding: 0 1rem;
     text-align: center;
@@ -111,25 +102,17 @@ body.body-anotacoes {
 .btns-side a {
     display: flex;
     align-items: center;
-
     width: 15rem;
     margin: clamp(0.15rem, 0.7vh, 0.5rem) 0.5rem;
     padding: clamp(0.4rem, 1.2vh, 0.8rem);
-
     border: 1px solid transparent;
     border-radius: 20px;
-
     color: var(--cor-cinza-claro);
     background: var(--cor-fundo-side);
-
     font-size: clamp(0.95rem, 2.4vh, 1.2rem);
     text-align: left;
     cursor: pointer;
-
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .btns-side a img {
@@ -160,27 +143,15 @@ body.body-anotacoes {
     background: #F81E21;
 }
 
-/* Conteúdo principal */
-
 .home-anotacoes {
     box-sizing: border-box;
-
-    width: 100%;
-    max-width: 1050px;
+    flex: 1;
     min-width: 0;
     min-height: 100vh;
-
-    margin-left: auto;
-    margin-right: auto;
-
-    position: relative;
-    left: 13.05rem;
-
+    margin-left: 24.1rem;
     padding: 2.5rem;
     background: var(--cor-fundo-escuro);
 }
-
-/* Cabeçalho */
 
 .anotacoes-header {
     margin-bottom: 1.5rem;
@@ -200,8 +171,6 @@ body.body-anotacoes {
     line-height: 1.5;
 }
 
-/* Lista de projetos */
-
 .anotacoes-lista,
 .anotacoes-detalhes {
     width: 100%;
@@ -212,34 +181,31 @@ body.body-anotacoes {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
 
-.anotacoes-lista-topo > div {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+.anotacoes-lista-topo h2 {
+    margin: 0;
+    color: var(--cor-texto);
+    font-size: 1.5rem;
+    font-weight: 700;
 }
 
-.anotacoes-lista-topo .anotacoes-btn-principal,
-.anotacoes-lista-topo .anotacoes-btn-secundario {
-    margin-top: 0;
-    align-self: center;
-}
-
-.anotacoes-lista-topo h2,
 .anotacoes-detalhes-titulo {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .anotacoes-detalhes-topo h2 {
     margin: 0;
     color: var(--cor-texto);
     font-size: 1.6rem;
+    overflow-wrap: anywhere;
 }
 
 .anotacoes-acoes {
@@ -249,8 +215,6 @@ body.body-anotacoes {
     flex-wrap: wrap;
     gap: 0.75rem;
 }
-
-/* Tabela de projetos */
 
 .anotacoes-tabela-wrap {
     width: 100%;
@@ -262,7 +226,6 @@ body.body-anotacoes {
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0 0.5rem;
-
     color: var(--cor-texto);
     font-size: 0.95rem;
     text-align: left;
@@ -275,27 +238,22 @@ body.body-anotacoes {
 
 .anotacoes-tabela th:nth-child(1),
 .anotacoes-tabela td:nth-child(1) {
-    width: 20%;
+    width: 30%;
 }
 
 .anotacoes-tabela th:nth-child(2),
 .anotacoes-tabela td:nth-child(2) {
-    width: 26%;
+    width: 30%;
 }
 
 .anotacoes-tabela th:nth-child(3),
 .anotacoes-tabela td:nth-child(3) {
-    width: 12%;
+    width: 20%;
 }
 
 .anotacoes-tabela th:nth-child(4),
 .anotacoes-tabela td:nth-child(4) {
-    width: 12%;
-}
-
-.anotacoes-tabela th:nth-child(5),
-.anotacoes-tabela td:nth-child(5) {
-    width: 30%;
+    width: 20%;
 }
 
 .anotacoes-tabela thead th,
@@ -303,15 +261,14 @@ body.body-anotacoes {
     padding: 1rem;
     text-align: center;
     vertical-align: middle;
+    overflow-wrap: anywhere;
 }
 
 .anotacoes-tabela thead th {
     border-top: 1px solid var(--cor-borda-card);
     border-bottom: 1px solid var(--cor-borda-card);
-
     color: #A1A1AA;
     background: var(--cor-fundo-card);
-
     font-size: 0.8rem;
     text-transform: uppercase;
 }
@@ -335,7 +292,7 @@ body.body-anotacoes {
 .anotacoes-tabela tbody td:first-child {
     border-left: 1px solid var(--cor-borda-card);
     border-radius: 10px 0 0 10px;
-    text-align: left;
+    text-align: center;
 }
 
 .anotacoes-tabela tbody td:last-child {
@@ -343,14 +300,10 @@ body.body-anotacoes {
     border-radius: 0 10px 10px 0;
 }
 
-/* Mensagem quando não existem projetos */
-
 .anotacoes-tabela tbody td[colspan] {
     width: 100%;
     text-align: left;
 }
-
-/* Botões */
 
 .anotacoes-btn-principal,
 .anotacoes-btn-secundario,
@@ -358,22 +311,31 @@ body.body-anotacoes {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
+    gap: 0.5rem;
     min-height: 2.8rem;
     padding: 0.75rem 1.2rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 8px;
-
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 600;
-
     cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.anotacoes-btn-principal img,
+.anotacoes-btn-secundario img,
+.anotacoes-btn-criar-projeto img {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.anotacoes-btn-principal i,
+.anotacoes-btn-secundario i,
+.anotacoes-btn-criar-projeto i {
+    font-size: 0.95rem;
 }
 
 .anotacoes-btn-principal {
@@ -388,12 +350,9 @@ body.body-anotacoes {
 }
 
 .anotacoes-btn-criar-projeto {
-    gap: 0.5rem;
-
     border-color: var(--cor-borda-card);
     color: var(--cor-texto);
     background: var(--cor-fundo-card);
-
     white-space: nowrap;
 }
 
@@ -411,6 +370,7 @@ body.body-anotacoes {
 #abrir-modal-projeto {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.6rem;
 }
 
@@ -430,7 +390,9 @@ body.body-anotacoes {
     background: #333337;
 }
 
-/* Detalhes das anotações */
+.anotacoes-lista-topo .anotacoes-btn-secundario {
+    margin-top: 0;
+}
 
 .anotacoes-detalhes-topo {
     display: flex;
@@ -441,33 +403,32 @@ body.body-anotacoes {
     margin-bottom: 1.5rem;
 }
 
+.anotacoes-detalhes-topo .anotacoes-btn-secundario {
+    margin-top: 0;
+}
+
 .anotacoes-busca {
     margin-bottom: 1.5rem;
 }
 
 .anotacoes-busca input {
     width: 100%;
+    min-height: 2.8rem;
     padding: 0.85rem 1rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 8px;
-
     color: var(--cor-texto);
     background: var(--cor-fundo-side);
     font: inherit;
 }
 
-/* Modais */
-
 .anotacoes-modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 1000;
-
     display: none;
     align-items: center;
     justify-content: center;
-
     padding: 1.25rem;
     background: rgb(0 0 0 / 75%);
 }
@@ -480,12 +441,9 @@ body.body-anotacoes {
     width: min(100%, 700px);
     max-height: 90vh;
     overflow-y: auto;
-
     padding: 1.75rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 16px;
-
     background: var(--cor-fundo-side);
 }
 
@@ -512,16 +470,22 @@ body.body-anotacoes {
 }
 
 .anotacoes-modal-fechar {
-    padding: 0.4rem 0.7rem;
-
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    padding: 0.4rem;
     border: 1px solid var(--cor-borda-card);
     border-radius: 6px;
-
     color: var(--cor-texto);
     background: var(--cor-fundo-card);
-
-    font-size: 1.3rem;
+    font-size: 1.1rem;
     cursor: pointer;
+}
+
+.anotacoes-modal-fechar:hover {
+    background: #333337;
 }
 
 .anotacoes-form {
@@ -534,6 +498,7 @@ body.body-anotacoes {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .anotacoes-campo label {
@@ -545,15 +510,14 @@ body.body-anotacoes {
 .anotacoes-campo select,
 .anotacoes-campo textarea {
     width: 100%;
+    min-width: 0;
     padding: 0.85rem 1rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 8px;
-
     color: var(--cor-texto);
     background: var(--cor-fundo-escuro);
-
     font: inherit;
+    color-scheme: dark;
 }
 
 .anotacoes-campo textarea {
@@ -576,8 +540,6 @@ body.body-anotacoes {
     gap: 0.75rem;
 }
 
-/* Modal de projeto */
-
 #modal-projeto .anotacoes-modal {
     width: min(100%, 500px);
 }
@@ -593,8 +555,6 @@ body.body-anotacoes {
 #modal-projeto .anotacoes-modal-acoes {
     margin-top: 0.5rem;
 }
-
-/* Botões dos formulários */
 
 #formulario-anotacao .anotacoes-modal-acoes,
 #modal-projeto .anotacoes-modal-acoes {
@@ -614,13 +574,10 @@ body.body-anotacoes {
     padding: 0.75rem 1.2rem;
 }
 
-/* Ações dos projetos */
-
 .projeto-acoes {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
     gap: 0.5rem;
     width: 100%;
 }
@@ -629,28 +586,28 @@ body.body-anotacoes {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
+    gap: 0.45rem;
+    min-width: 0;
     min-height: 2.2rem;
-    padding: 0.55rem 0.8rem;
-
+    padding: 0.55rem 0.65rem;
     border: 1px solid var(--cor-borda-card);
     border-radius: 7px;
-
     color: var(--cor-texto);
     background: var(--cor-fundo-card);
-
     font-family: inherit;
     font-size: 0.85rem;
     font-weight: 600;
-
     white-space: nowrap;
     cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.projeto-acoes button i {
+    font-size: 0.85rem;
 }
 
 .projeto-acoes .btn-abrir-projeto {
+    grid-column: 1 / -1;
     border-color: var(--cor-vermelho);
     background: var(--cor-vermelho);
 }
@@ -676,17 +633,13 @@ body.body-anotacoes {
     background: #492326;
 }
 
-/* Cards das anotações */
-
 .note-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
-
     width: 100%;
     margin: 0;
     padding: 0;
-
     list-style: none;
 }
 
@@ -695,18 +648,12 @@ body.body-anotacoes {
     flex-direction: column;
     align-items: stretch;
     gap: 0.85rem;
-
     min-width: 0;
     padding: 1.5rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 12px;
-
     background: var(--cor-fundo-side);
-
-    transition:
-        border-color 0.2s ease,
-        background-color 0.2s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .note-list > li:hover {
@@ -715,33 +662,68 @@ body.body-anotacoes {
 }
 
 .note-list > li strong,
-.note-list > li h3 {
+.note-list > li h3,
+.note-list > li h4 {
     margin: 0;
-
     color: var(--cor-texto);
     font-size: 1.15rem;
     font-weight: 700;
     line-height: 1.4;
-
     overflow-wrap: anywhere;
+}
+
+.note-list > li h2 {
+    margin: 0;
 }
 
 .note-list > li p {
     margin: 0;
-
     color: #D4D4D8;
     font-size: 0.95rem;
     line-height: 1.7;
-
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
 .note-list > li small,
+.note-list > li time,
 .note-list > li .data-anotacao {
     color: var(--cor-cinza-claro);
     font-size: 0.8rem;
     line-height: 1.5;
+}
+
+.note-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.note-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--cor-borda-card);
+    border-radius: 999px;
+    color: var(--cor-cinza-claro);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.note-tag i {
+    color: var(--cor-vermelho);
+}
+
+.note-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
 }
 
 .note-list > li .anotacao-acoes,
@@ -749,7 +731,6 @@ body.body-anotacoes {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-
     margin-top: auto;
     padding-top: 0.5rem;
 }
@@ -759,23 +740,27 @@ body.body-anotacoes {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-
     min-height: 2.3rem;
     padding: 0.55rem 0.8rem;
-
     border: 1px solid var(--cor-borda-card);
     border-radius: 7px;
-
     color: var(--cor-texto);
     background: var(--cor-fundo-card);
-
     font-family: inherit;
     font-size: 0.85rem;
-
     cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.note-list > li button img {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.note-list > li button i {
+    font-size: 0.9rem;
 }
 
 .note-list > li button:hover {
@@ -783,30 +768,44 @@ body.body-anotacoes {
     background: #353539;
 }
 
+.note-list > li button.btn-excluir,
 .note-list > li button:last-child {
     border-color: #713438;
     color: #FF777A;
     background: #302022;
 }
 
+.note-list > li button.btn-excluir:hover,
 .note-list > li button:last-child:hover {
     border-color: var(--cor-vermelho);
     background: #492326;
 }
-
-/* Mensagem quando não existem anotações */
 
 .note-list > li:only-child {
     grid-column: 1 / -1;
     width: 100%;
 }
 
-/* Responsividade */
+.note-list > li.note-vazio {
+    display: block;
+    grid-column: 1 / -1;
+    width: 100%;
+    color: var(--cor-cinza-claro);
+    text-align: center;
+}
 
-@media (max-width: 1200px) {
+@media (max-width: 1100px) {
     .home-anotacoes {
-        max-width: 950px;
-        padding: 2rem;
+        padding: 1.5rem;
+    }
+
+    .anotacoes-tabela {
+        font-size: 0.85rem;
+    }
+
+    .anotacoes-tabela thead th,
+    .anotacoes-tabela tbody td {
+        padding: 0.8rem;
     }
 }
 
@@ -839,8 +838,8 @@ body.body-anotacoes {
     .home-anotacoes {
         width: 100%;
         max-width: 100%;
+        min-height: auto;
         margin: 0;
-        left: 0;
         padding: 1.5rem;
     }
 
@@ -914,7 +913,7 @@ body.body-anotacoes {
     }
 
     .projeto-acoes button {
-        padding: 0.5rem 0.65rem;
+        padding: 0.5rem 0.45rem;
         font-size: 0.8rem;
     }
 
@@ -923,7 +922,8 @@ body.body-anotacoes {
     }
 
     .note-list > li .anotacao-acoes,
-    .note-list > li .acoes-anotacao {
+    .note-list > li .acoes-anotacao,
+    .note-actions {
         flex-wrap: wrap;
     }
 }
@@ -932,7 +932,6 @@ body.body-anotacoes {
     display: none !important;
 }
 
-/* Faz a mensagem de projetos ocupar toda a tabela */
 .anotacoes-tabela tbody tr:has(td[colspan]) {
     width: 100%;
 }
@@ -946,13 +945,11 @@ body.body-anotacoes {
     background: var(--cor-fundo-side);
 }
 
-
-/* Select múltiplo de gêneros */
-
 #projeto_generos {
     min-height: 180px;
     padding: 0.5rem;
     cursor: pointer;
+    color-scheme: dark;
 }
 
 #projeto_generos option {
@@ -971,12 +968,6 @@ body.body-anotacoes {
     font-size: 0.8rem;
 }
 
-/* =========================================================
-   TAGS DE GÊNERO (estilo Trello / Jira)
-   Cada gênero recebe um --h (matiz) calculado no JS pelo nome,
-   então a mesma tag tem sempre a mesma cor.
-   ========================================================= */
-
 .genero-tags {
     display: flex;
     flex-wrap: wrap;
@@ -994,18 +985,14 @@ body.body-anotacoes {
 
 .genero-tag {
     --h: 0;
-
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-
     padding: 0.2rem 0.65rem;
     border: 1px solid hsla(var(--h), 70%, 60%, 0.55);
     border-radius: 999px;
-
     color: hsl(var(--h), 90%, 82%);
     background: hsla(var(--h), 70%, 55%, 0.18);
-
     font-size: 0.78rem;
     font-weight: 600;
     line-height: 1.4;
@@ -1016,16 +1003,13 @@ body.body-anotacoes {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     width: 1.1rem;
     height: 1.1rem;
     padding: 0;
     border: none;
     border-radius: 50%;
-
     color: inherit;
     background: transparent;
-
     font-size: 1rem;
     line-height: 1;
     cursor: pointer;
@@ -1045,7 +1029,6 @@ body.body-anotacoes {
     background: var(--cor-fundo-escuro);
 }
 
-/* no formulário a caixa fica visível mesmo vazia */
 .genero-tags-form:empty {
     display: flex;
 }

@@ -1,13 +1,8 @@
 
-// gêneros do banco e gêneros marcados no formulário de projeto
 var listaGeneros = [];
 var generosEscolhidos = [];
 
 document.addEventListener("DOMContentLoaded", function () {
-
-    // =========================
-    // ELEMENTOS DA TELA
-    // =========================
 
     var modalProjeto = document.getElementById("modal-projeto");
     var modalAnotacao = document.getElementById("formulario-anotacao");
@@ -30,30 +25,11 @@ document.addEventListener("DOMContentLoaded", function () {
     var telaProjetos = document.getElementById("tela-projetos");
     var telaDetalhes = document.getElementById("tela-detalhes");
 
-    // Chama a função que preenche a side bar
-if (typeof preencherUsuario === "function") {
-        preencherUsuario();
-    }
-
-    var elementoUsuario = document.getElementById("a_usuario");
-
-    if (elementoUsuario) {
-        elementoUsuario.textContent = sessionStorage.NOME_USUARIO || "";
-    }
-
-    // =========================
-    // ESTADO DA PÁGINA
-    // =========================
-
     var dashboardAtual = {
         projetos: [],
         anotacoes: [],
         projetoSelecionado: null
     };
-
-    // =========================
-    // FUNÇÕES AUXILIARES
-    // =========================
 
     function contarAnotacoes(idProjeto) {
         var total = 0;
@@ -67,7 +43,6 @@ if (typeof preencherUsuario === "function") {
         return total;
     }
 
-
     function nomeDoProjeto(idProjeto) {
         for (var i = 0; i < dashboardAtual.projetos.length; i++) {
             if (dashboardAtual.projetos[i].id == idProjeto) {
@@ -76,6 +51,14 @@ if (typeof preencherUsuario === "function") {
         }
 
         return "";
+    }
+
+    function atualizarBotao(botao, icone, texto) {
+        if (botao) {
+            botao.innerHTML =
+                '<i class="fa-solid ' + icone + '" aria-hidden="true"></i> ' +
+                escapar(texto);
+        }
     }
 
     function abrirModal(modal) {
@@ -122,9 +105,22 @@ if (typeof preencherUsuario === "function") {
         alert(mensagem);
     }
 
-    // =========================
-    // MODAIS
-    // =========================
+    function preencherUsuario() {
+        var nome = sessionStorage.NOME_USUARIO;
+        var email = sessionStorage.EMAIL_USUARIO;
+        var elementoUsuario = document.getElementById("a_usuario");
+        var elementoEmail = document.getElementById("c_email");
+
+        if (elementoUsuario && nome) {
+            elementoUsuario.textContent = nome;
+        }
+
+        if (elementoEmail && email) {
+            elementoEmail.textContent = email;
+        }
+    }
+
+    preencherUsuario();
 
     if (btnAbrirProjeto) {
         btnAbrirProjeto.addEventListener("click", function () {
@@ -150,12 +146,10 @@ if (typeof preencherUsuario === "function") {
         }
 
         if (tituloModal) {
-            tituloModal.textContent = "Novo projeto";
+            tituloModal.textContent = "Criar projeto";
         }
 
-        if (botaoSalvar) {
-            botaoSalvar.textContent = "Criar projeto";
-        }
+        atualizarBotao(botaoSalvar, "fa-folder-plus", "Criar projeto");
     }
 
     function fecharModalProjeto() {
@@ -183,7 +177,10 @@ if (typeof preencherUsuario === "function") {
     }
 
     if (btnFecharAnotacao) {
-        btnFecharAnotacao.addEventListener("click", fecharModalAnotacao);
+        btnFecharAnotacao.addEventListener("click", function () {
+            limparFormulario();
+            fecharModalAnotacao();
+        });
     }
 
     if (btnCancelarAnotacao) {
@@ -210,10 +207,6 @@ if (typeof preencherUsuario === "function") {
         btnVoltarProjetos.addEventListener("click", voltarParaProjetos);
     }
 
-    // =========================
-    // FORMULÁRIOS
-    // =========================
-
     if (formProjeto) {
         formProjeto.addEventListener("submit", adicionarProjeto);
     }
@@ -226,29 +219,21 @@ if (typeof preencherUsuario === "function") {
         campoBusca.addEventListener("input", exibirAnotacoes);
     }
 
-    // =========================
-    // ATUALIZAR A TELA
-    // =========================
-
     function atualizarTela() {
         exibirProjetos();
         exibirSelectProjeto();
         exibirAnotacoes();
     }
 
-    // =========================
-    // CARREGAR PROJETOS
-    // =========================
-
     function obterProjetos() {
         var idUsuario = sessionStorage.ID_USUARIO;
 
         if (!idUsuario) {
             console.error("Usuário não identificado na sessão.");
-            return;
+            return Promise.resolve();
         }
 
-        fetch("/anotacoes/projetos/listar/" + encodeURIComponent(idUsuario), {
+        return fetch("/anotacoes/projetos/listar/" + encodeURIComponent(idUsuario), {
             cache: "no-store"
         })
             .then(function (resposta) {
@@ -271,15 +256,13 @@ if (typeof preencherUsuario === "function") {
                 }
 
                 atualizarTela();
+
+                return projetos;
             })
             .catch(function (erro) {
                 mostrarErro("Erro ao carregar os projetos.", erro);
             });
     }
-
-    // =========================
-    // EXIBIR PROJETOS E BOTÕES
-    // =========================
 
     function exibirProjetos() {
         var container = document.getElementById("lista-projetos-tabela");
@@ -294,7 +277,7 @@ if (typeof preencherUsuario === "function") {
         if (dashboardAtual.projetos.length === 0) {
             container.innerHTML = `
                 <tr>
-                    <td colspan="5">Nenhum projeto cadastrado.</td>
+                    <td colspan="4">Nenhum projeto cadastrado.</td>
                 </tr>
             `;
             return;
@@ -307,7 +290,6 @@ if (typeof preencherUsuario === "function") {
             linha.innerHTML = `
                 <td>${escapar(projeto.nome)}</td>
                 <td>${montarTagsProjeto(projeto.generos) || "—"}</td>
-                <td>—</td>
                 <td>${contarAnotacoes(projeto.id)} anotações</td>
 
                 <td>
@@ -315,22 +297,25 @@ if (typeof preencherUsuario === "function") {
                         <button
                             type="button"
                             class="btn-abrir-projeto"
-                            data-abrir-projeto="${projeto.id}">
+                            data-abrir-projeto="${escapar(projeto.id)}">
+                            <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
                             Abrir projeto
                         </button>
 
                         <button
                             type="button"
                             class="btn-editar-projeto"
-                            data-editar-projeto="${projeto.id}">
-                            ✏️ Editar
+                            data-editar-projeto="${escapar(projeto.id)}">
+                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                            Editar
                         </button>
 
                         <button
                             type="button"
                             class="btn-excluir-projeto"
-                            data-excluir-projeto="${projeto.id}">
-                            🗑️ Excluir
+                            data-excluir-projeto="${escapar(projeto.id)}">
+                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            Excluir
                         </button>
                     </div>
                 </td>
@@ -358,10 +343,6 @@ if (typeof preencherUsuario === "function") {
             });
         });
     }
-
-    // =========================
-    // EDITAR PROJETO
-    // =========================
 
     function editarProjeto(idProjeto) {
         var projetoEncontrado = null;
@@ -405,17 +386,11 @@ if (typeof preencherUsuario === "function") {
             tituloModal.textContent = "Editar projeto";
         }
 
-        if (botaoSalvar) {
-            botaoSalvar.textContent = "Salvar alterações";
-        }
+        atualizarBotao(botaoSalvar, "fa-floppy-disk", "Salvar alterações");
 
         abrirModal(modalProjeto);
         campoNome.focus();
     }
-
-    // =========================
-    // EXCLUIR PROJETO
-    // =========================
 
     function excluirProjeto(idProjeto) {
         if (contarAnotacoes(idProjeto) > 0) {
@@ -462,10 +437,6 @@ if (typeof preencherUsuario === "function") {
                 mostrarErro("Erro ao excluir projeto.", erro);
             });
     }
-
-    // =========================
-    // CRIAR E EDITAR PROJETO
-    // =========================
 
     function adicionarProjeto(evento) {
         evento.preventDefault();
@@ -539,19 +510,15 @@ if (typeof preencherUsuario === "function") {
                     dashboardAtual.projetoSelecionado = String(dados.id);
                 }
 
-                obterProjetos();
+                return obterProjetos();
             })
             .catch(function (erro) {
                 mostrarErro("Erro ao salvar projeto.", erro);
             });
     }
 
-    // =========================
-    // CARREGAR GÊNEROS
-    // =========================
-
     function obterGeneros() {
-        fetch("/anotacoes/generos/listar", {
+        return fetch("/anotacoes/generos/listar", {
             cache: "no-store"
         })
             .then(function (resposta) {
@@ -564,25 +531,23 @@ if (typeof preencherUsuario === "function") {
             .then(function (generos) {
                 listaGeneros = generos;
                 exibirGenerosEscolhidos();
+
+                return generos;
             })
             .catch(function (erro) {
                 mostrarErro("Erro ao carregar os gêneros.", erro);
             });
     }
 
-    // =========================
-    // CARREGAR ANOTAÇÕES
-    // =========================
-
     function obterAnotacoes() {
         var idUsuario = sessionStorage.ID_USUARIO;
 
         if (!idUsuario) {
             console.error("Usuário não identificado na sessão.");
-            return;
+            return Promise.resolve();
         }
 
-        fetch("/anotacoes/listar/" + encodeURIComponent(idUsuario), {
+        return fetch("/anotacoes/listar/" + encodeURIComponent(idUsuario), {
             cache: "no-store"
         })
             .then(function (resposta) {
@@ -595,15 +560,13 @@ if (typeof preencherUsuario === "function") {
             .then(function (anotacoes) {
                 dashboardAtual.anotacoes = anotacoes;
                 atualizarTela();
+
+                return anotacoes;
             })
             .catch(function (erro) {
                 mostrarErro("Erro ao carregar as anotações.", erro);
             });
     }
-
-    // =========================
-    // SELECT DE PROJETOS
-    // =========================
 
     function exibirSelectProjeto() {
         var select = document.getElementById("selectProjeto");
@@ -650,10 +613,6 @@ if (typeof preencherUsuario === "function") {
 
         atualizarTela();
     }
-
-    // =========================
-    // EXIBIR ANOTAÇÕES
-    // =========================
 
     function exibirAnotacoes() {
         var container = document.getElementById("listaAnotacoes");
@@ -721,7 +680,7 @@ if (typeof preencherUsuario === "function") {
             if (dashboardAtual.projetoSelecionado === null) {
                 tituloTodas = `
                     <span class="note-tag">
-                        <i class="fa-solid fa-folder"></i>
+                        <i class="fa-solid fa-folder" aria-hidden="true"></i>
                         ${escapar(nomeDoProjeto(anotacao.projeto_id))}
                     </span>
                 `;
@@ -753,7 +712,8 @@ if (typeof preencherUsuario === "function") {
                         class="btn-icon btn-editar"
                         aria-label="Editar anotação"
                         data-editar-nota="${escapar(anotacao.id)}">
-                        ✏️
+                        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                        Editar
                     </button>
 
                     <button
@@ -761,7 +721,8 @@ if (typeof preencherUsuario === "function") {
                         class="btn-icon btn-excluir"
                         aria-label="Excluir anotação"
                         data-excluir-nota="${escapar(anotacao.id)}">
-                        🗑️
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                        Excluir
                     </button>
                 </div>
             `;
@@ -788,10 +749,6 @@ if (typeof preencherUsuario === "function") {
             });
         });
     }
-
-    // =========================
-    // CRIAR E EDITAR ANOTAÇÕES
-    // =========================
 
     function salvarAnotacao(evento) {
         evento.preventDefault();
@@ -852,7 +809,7 @@ if (typeof preencherUsuario === "function") {
                 fecharModalAnotacao();
                 abrirTelaDetalhes();
 
-                obterAnotacoes();
+                return obterAnotacoes();
             })
             .catch(function (erro) {
                 mostrarErro("Erro ao salvar a anotação.", erro);
@@ -876,9 +833,7 @@ if (typeof preencherUsuario === "function") {
                     tituloFormulario.textContent = "Editar anotação";
                 }
 
-                if (botaoSalvar) {
-                    botaoSalvar.textContent = "Salvar alterações";
-                }
+                atualizarBotao(botaoSalvar, "fa-floppy-disk", "Salvar alterações");
 
                 abrirModal(modalAnotacao);
                 document.getElementById("nota_titulo").focus();
@@ -906,9 +861,7 @@ if (typeof preencherUsuario === "function") {
             tituloFormulario.textContent = "Nova anotação";
         }
 
-        if (botaoSalvar) {
-            botaoSalvar.textContent = "Salvar anotação";
-        }
+        atualizarBotao(botaoSalvar, "fa-floppy-disk", "Salvar anotação");
 
         exibirSelectProjeto();
     }
@@ -944,17 +897,6 @@ if (typeof preencherUsuario === "function") {
                 mostrarErro("Erro ao excluir a anotação.", erro);
             });
     }
-    function preencherUsuario() {
-    const nome = sessionStorage.NOME_USUARIO;
-    const email = sessionStorage.EMAIL_USUARIO;
-    if (nome) document.getElementById('a_usuario').innerHTML = nome;
-    if (email) document.getElementById('c_email').innerHTML = email;
-}
-
-
-    // =========================
-    // INICIALIZAÇÃO
-    // =========================
 
     obterGeneros();
     obterProjetos();
@@ -962,18 +904,12 @@ if (typeof preencherUsuario === "function") {
 
 });
 
-
-// =========================
-// FUNÇÕES GLOBAIS (chamadas pelo onclick / onchange do HTML)
-// =========================
-
 function escapar(texto) {
     var div = document.createElement("div");
     div.textContent = texto == null ? "" : String(texto);
     return div.innerHTML;
 }
 
-// o banco guarda o nome em inglês (mesmo padrão do filtro de pesquisa)
 var traducaoGeneros = {
     "Drama": "Drama",
     "Action": "Ação",
@@ -1004,7 +940,6 @@ function nomeDoGenero(nome) {
     return nome;
 }
 
-// transforma o nome em um número de 0 a 359 (cor da tag), sempre o mesmo para o mesmo gênero
 function corDoGenero(nome) {
     var cor = 0;
 
@@ -1067,7 +1002,6 @@ function generoJaEscolhido(idGenero) {
     return false;
 }
 
-// desenha as tags escolhidas e deixa no select só os gêneros que ainda faltam
 function exibirGenerosEscolhidos() {
     var caixa = document.getElementById("tagsGeneroForm");
     var select = document.getElementById("selectGenero");
@@ -1107,7 +1041,6 @@ function exibirGenerosEscolhidos() {
     }
 }
 
-// onchange do select
 function adicionarGenero() {
     var select = document.getElementById("selectGenero");
 
@@ -1117,7 +1050,6 @@ function adicionarGenero() {
     }
 }
 
-// onclick do × da tag
 function removerGenero(idGenero) {
     var restantes = [];
 
