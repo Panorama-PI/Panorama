@@ -3,14 +3,13 @@ package school.sptech.util;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
 
 import school.sptech.model.AtorPersonagem;
 
 public class TratamentoUtils {
 
-    private static final Pattern PALAVRA = Pattern.compile("\\p{L}+(?:['\u2019]\\p{L}+)*");
+
     public static String repararEncoding(String texto) {
         if (texto == null || texto.isEmpty()) return texto;
 
@@ -99,30 +98,33 @@ public class TratamentoUtils {
     public static String removerStopWords(String sinopse) {
         if (sinopse == null) return null;
 
-        StringBuilder resultado = new StringBuilder();
-        Matcher m = PALAVRA.matcher(sinopse);
+        String resultado = "";
 
-        while (m.find()) {
-            String palavra = m.group().toLowerCase(Locale.ROOT).replace('\u2019', '\'');
+        String texto = sinopse.toLowerCase(Locale.ROOT).replace('\u2019', '\'');
+        String[] palavras = texto.split("[^\\p{L}']+");
 
-            int apostrofo = palavra.indexOf('\'');
-            if (apostrofo >= 0) {
-                String base = palavra.substring(0, apostrofo);
-                String sufixo = palavra.substring(apostrofo + 1);
+        for (String palavra : palavras) {
+            String[] partes = palavra.split("'");
+
+            if (partes.length == 2 && !partes[0].isEmpty()) {
+                String sufixo = partes[1];
                 if (sufixo.equals("s")) {
-                    palavra = base;                       // posse: "Adonis's" -> "adonis"
+                    palavra = partes[0];
                 } else if (sufixo.equals("t") || sufixo.equals("re") || sufixo.equals("ve")
                         || sufixo.equals("ll") || sufixo.equals("d") || sufixo.equals("m")) {
-                    continue;                             // contrações: isn't, they're, I'm...
+                    continue;
                 }
+            } else {
+                palavra = palavra.replace("'", "");
             }
 
             if (palavra.length() < 2 || StopWords.ehStopWord(palavra)) continue;
 
-            if (resultado.length() > 0) resultado.append(' ');
-            resultado.append(palavra);
+            if (!resultado.isEmpty()) resultado += " ";
+            resultado += palavra;
         }
-        return resultado.toString();
+
+        return resultado;
     }
 
 
