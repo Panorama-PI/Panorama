@@ -2,21 +2,16 @@ package com.panorama.cronjob.service;
 
 import com.panorama.cronjob.exceptions.NullValueException;
 import com.panorama.cronjob.model.PendenciaEmailEnvioCron;
-import com.panorama.cronjob.model.Publicacao;
 import com.panorama.cronjob.template.EmailTemplate;
 import com.panorama.mail.config.EmailConfig;
 import com.panorama.cronjob.dao.CronDao;
 import com.panorama.mail.dao.LogDao;
 import com.panorama.mail.model.Log;
-import com.panorama.mail.model.PendenciaEmailEnvio;
 import com.panorama.mail.service.EmailService;
 import io.github.cdimascio.dotenv.Dotenv;
 import jakarta.mail.MessagingException;
 
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 public class CronService {
 
@@ -26,7 +21,6 @@ public class CronService {
             .ignoreIfMissing()
             .load();
 
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final EmailConfig config;
     private final LogDao logDao;
     private final EmailService emailService;
@@ -43,46 +37,42 @@ public class CronService {
         this.cronDao = new CronDao();
     }
 
-    public void start() {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            registrarLog("WARN", "Encerrando worker de resumo semanal...", false);
-            scheduler.shutdown();
-            try {
-                if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
-                    scheduler.shutdownNow();
-                }
-            } catch (InterruptedException e) {
-                registrarLog("ERROR", "Interrupção ao encerrar worker de resumo semanal: " + e.getMessage(), true);
-                scheduler.shutdownNow();
-                Thread.currentThread().interrupt();
+    public boolean start() {
+        registrarLog("INFO", "Iniciando execução única do cron de resumo semanal...", false);
+
+        try {
+            List<PendenciaEmailEnvioCron> pendentes = cronDao.verificarPublicacoes();
+
+            if (pendentes.isEmpty()) {
+                registrarLog("INFO", "Nenhum resumo semanal pendente encontrado.", false);
+                return true;
             }
-        }));
 
-        registrarLog("INFO", "Iniciando worker de resumo semanal...", false);
+            int enviados = 0;
+            int falhas = 0;
 
-        scheduler.scheduleWithFixedDelay(() -> {
-            try {
-                List<PendenciaEmailEnvioCron> pendentes = cronDao.verificarPublicacoes();
-
-                if (pendentes.isEmpty()) {
-                    System.out.println("[DEBUG] Nenhum email pendente encontrado...");
-                    return;
+            for (PendenciaEmailEnvioCron pendente : pendentes) {
+                boolean enviado = enviarEmail(pendente);
+                if (enviado) {
+                    enviados++;
+                    registrarLog("INFO",
+                            "Resumo semanal enviado com sucesso para " + pendente.getProdutor().getEmail()
+                                    + " (" + pendente.getPublicacoes().size() + " publicações)",
+                            false);
+                } else {
+                    falhas++;
                 }
-
-                for (PendenciaEmailEnvioCron pendente : pendentes) {
-                    Boolean enviado = enviarEmail(pendente);
-                    if (Boolean.TRUE.equals(enviado)) {
-                        registrarLog("INFO",
-                                "Resumo semanal enviado com sucesso para " + pendente.getProdutor().getEmail()
-                                        + " (" + pendente.getPublicacoes().size() + " publicações)",
-                                false);
-                    }
-                }
-            } catch (Exception e) {
-                registrarLog("ERROR", "Erro ao processar envio de resumo semanal: " + e.getMessage(), true);
-                e.printStackTrace();
             }
-        }, 0, 15, TimeUnit.SECONDS);
+
+            registrarLog("INFO",
+                    "Execução do cron finalizada (" + enviados + " enviados, " + falhas + " falhas).",
+                    false);
+            return falhas == 0;
+        } catch (Exception e) {
+            registrarLog("ERROR", "Erro ao processar envio de resumo semanal: " + e.getMessage(), true);
+            e.printStackTrace();
+            return false;
+        }
     }
 
     public boolean enviarEmail(PendenciaEmailEnvioCron pendente) {
@@ -127,7 +117,7 @@ public class CronService {
     }
 
     private static String getEnv(String key) {
-        String val = dotenv.get(key);
-        return (val != null && !val.isBlank()) ? val : System.getenv(key);
+        String val = System.getenv(key);
+        return (val != null && !val.isBlank()) ? val : dotenv.get(key);
     }
 }

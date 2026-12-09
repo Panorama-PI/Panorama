@@ -12,13 +12,13 @@ import java.util.List;
 
 public class FilmeDAO {
 
-    // quantas palavras mais frequentes serão gravadas por gênero
+
     private static final int QTD_PALAVRAS_POR_GENERO = 10;
 
     private static final String SQL_PALAVRA =
             "INSERT IGNORE INTO genero_palavra (nome, id_genero, quantidade) SELECT ?, id, ? FROM genero WHERE nome = ?";
 
-    // Regrava somente genero_palavra (não mexe em filmes, usuários etc.)
+
     public void atualizarPalavras(List<Filme> filmes) throws SQLException {
         if (filmes.isEmpty()) {
             throw new IllegalArgumentException("Nenhum filme lido: nada foi alterado.");
@@ -84,7 +84,7 @@ public class FilmeDAO {
                 if (f.getReceita() != null) stmtFilme.setDouble(8, f.getReceita());
                 else stmtFilme.setNull(8, Types.DOUBLE);
 
-                // país: cadastra (se ainda não existir) e o filme aponta para ele via id_pais
+
                 String pais = f.getPais();
                 if (pais != null && !pais.isBlank()) {
                     stmtPaisCadastro.setString(1, pais);
@@ -100,7 +100,7 @@ public class FilmeDAO {
                     if (rs.next()) {
                         int idDoFilme = rs.getInt(1);
 
-                        // gêneros: cadastra o gênero (se ainda não existir) e liga ao filme
+
                         for (String genero : f.getGeneros()) {
                             stmtGeneroCadastro.setString(1, genero);
                             stmtGeneroCadastro.executeUpdate();
@@ -110,7 +110,7 @@ public class FilmeDAO {
                             stmtGenero.executeUpdate();
                         }
 
-                        // atores: cadastra o ator (se ainda não existir) e liga ao filme
+
                         for (AtorPersonagem ap : f.getElenco()) {
                             String ator = ap.getAtor();
                             if (ator != null && ator.length() > 150) ator = ator.substring(0, 150);
@@ -130,7 +130,7 @@ public class FilmeDAO {
                 }
             }
 
-            // palavras: grava só as mais frequentes de cada gênero
+
             gravarPalavrasMaisFrequentes(stmtPalavra, filmes);
 
             conn.commit();
@@ -142,11 +142,10 @@ public class FilmeDAO {
         }
     }
 
-    // Para cada gênero: conta quantas vezes cada palavra aparece nas sinopses
-    // e grava só as QTD_PALAVRAS_POR_GENERO que mais aparecem.
+
     private void gravarPalavrasMaisFrequentes(PreparedStatement stmtPalavra, List<Filme> filmes) throws SQLException {
 
-        // 1) descobre quais gêneros existem (sem repetir)
+
         List<String> generos = new ArrayList<>();
         for (Filme f : filmes) {
             for (String genero : f.getGeneros()) {
@@ -158,14 +157,13 @@ public class FilmeDAO {
 
         for (String genero : generos) {
 
-            // 2) conta as palavras das sinopses dos filmes desse gênero
-            // (HashMap: palavra -> quantidade. Uma lista comum ficaria muito lenta aqui)
+
             HashMap<String, Integer> contagem = new HashMap<>();
 
             for (Filme f : filmes) {
                 if (f.getGeneros().contains(genero) && f.getSinopse() != null) {
 
-                    // sinopse já tratada: palavras separadas por espaço
+
                     String[] palavras = f.getSinopse().split(" ");
 
                     for (String palavra : palavras) {
@@ -182,7 +180,7 @@ public class FilmeDAO {
                 }
             }
 
-            // 3) pega a palavra mais frequente, grava, tira da contagem e repete
+
             for (int i = 0; i < QTD_PALAVRAS_POR_GENERO; i++) {
                 String melhorPalavra = null;
                 int maiorQuantidade = 0;
@@ -190,7 +188,7 @@ public class FilmeDAO {
                 for (String palavra : contagem.keySet()) {
                     int quantidade = contagem.get(palavra);
 
-                    // em caso de empate, fica a que vem primeiro em ordem alfabética
+
                     if (quantidade > maiorQuantidade
                             || (quantidade == maiorQuantidade && palavra.compareTo(melhorPalavra) < 0)) {
                         melhorPalavra = palavra;
@@ -198,7 +196,6 @@ public class FilmeDAO {
                     }
                 }
 
-                // acabaram as palavras desse gênero
                 if (melhorPalavra == null) break;
 
                 stmtPalavra.setString(1, melhorPalavra);

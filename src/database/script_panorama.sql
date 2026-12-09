@@ -1367,3 +1367,9 @@ FROM vw_prod_geral_grafico_pct_lucro_genero
 WHERE qtd_filmes >= 30
 ORDER BY pct_sem_lucro DESC
 LIMIT 1;
+
+	CREATE OR REPLACE VIEW vw_rot_esp_grafico_palavras AS
+	SELECT g.nome AS genero, gp.nome AS palavra, gp.quantidade AS ocorrencias
+	FROM genero_palavra gp
+	INNER JOIN genero g ON g.id = gp.id_genero
+	WHERE gp.quantidade > 0;

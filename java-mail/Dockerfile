@@ -19,13 +19,22 @@ COPY cron-job-module/src ./cron-job-module/src
 # Compila e empacota todos os módulos, gerando os fat JARs em /app/jar
 RUN mkdir -p /app/jar && mvn clean package -DskipTests -B
 
-# Etapa 2a: Runtime do módulo cron-job-module
+# Etapa 2a: Runtime do módulo cron-job-module (container UP com cron interno)
 FROM eclipse-temurin:21-jre AS cron-job
 WORKDIR /app
 
-COPY --from=builder /app/jar/servico-cronjob.jar app.jar
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cron tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+COPY --from=builder /app/jar/servico-cronjob.jar app.jar
+COPY cron-entrypoint.sh /app/entrypoint.sh
+COPY run-cronjob.sh /app/run-cronjob.sh
+
+RUN sed -i 's/\r$//' /app/entrypoint.sh /app/run-cronjob.sh \
+    && chmod +x /app/entrypoint.sh /app/run-cronjob.sh
+
+ENTRYPOINT ["/app/entrypoint.sh"]
 
 # Etapa 2b: Runtime do módulo java-mail-core (target padrão)
 FROM eclipse-temurin:21-jre AS java-mail-core

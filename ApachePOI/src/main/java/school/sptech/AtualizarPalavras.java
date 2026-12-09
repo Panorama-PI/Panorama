@@ -10,7 +10,7 @@ import school.sptech.util.LeitorExcel;
 import java.io.FileInputStream;
 import java.util.List;
 
-// Execute no lugar do Main quando quiser atualizar apenas as palavras
+
 public class AtualizarPalavras {
     public static void main(String[] args) throws Exception {
         try (FileInputStream arquivo = new FileInputStream("imdb_movies 1.xlsx");
@@ -22,3 +22,4 @@ public class AtualizarPalavras {
         }
     }
 }
+    
